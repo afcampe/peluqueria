@@ -1319,4 +1319,45 @@ describe('resumen del administrador', () => {
   });
 });
 
+describe('aviso de cookies', () => {
+  it('registra cada elección como prueba, sin IP entera, y solo la peluquería ve el registro', async () => {
+    const info = await call('GET', '/api/public/cookies');
+    expect(info.status).toBe(200);
+    expect(info.body.categories.find((c: { key: string }) => c.key === 'necessary')).toMatchObject({ required: true });
+    // El inventario no inventa nada: solo lo que la web guarda de verdad.
+    expect(info.body.items.map((i: { name: string }) => i.name)).toContain('pa_token');
+
+    // Rechazar: las necesarias siguen activas, el resto no.
+    const no = await call('POST', '/api/public/cookies/consent', { action: 'reject_all', method: 'banner', page: '/' });
+    expect(no.status).toBe(200);
+    expect(no.body.choices).toMatchObject({ necessary: true, preferences: false, analytics: false });
+    expect(no.body.version).toBe(info.body.version);
+
+    // Cambiar de opinión desde el panel: mismo navegador, registro nuevo.
+    const si = await call('POST', '/api/public/cookies/consent', {
+      consentId: no.body.consentId, action: 'custom', method: 'settings', choices: { analytics: true, necessary: false },
+    });
+    expect(si.body.consentId).toBe(no.body.consentId);
+    expect(si.body.choices).toMatchObject({ necessary: true, analytics: true, preferences: false });
+
+    // Las elecciones no se pisan: quedan las dos, y la IP se guarda truncada.
+    const rows = await prisma.cookieConsent.findMany({ where: { consentId: no.body.consentId }, orderBy: { createdAt: 'asc' } });
+    expect(rows.map((r) => r.action)).toEqual(['reject_all', 'custom']);
+    expect(rows[0].ipTruncated).toMatch(/0$|::$/);
+    expect(rows[0].ipHash).toHaveLength(64);
+
+    // Acción inventada: no se registra.
+    expect((await call('POST', '/api/public/cookies/consent', { action: 'todo_si', method: 'banner' })).status).toBe(400);
+
+    // El registro es solo para la peluquería.
+    expect((await call('GET', '/api/admin/cookies')).status).toBe(401);
+    expect((await call('GET', '/api/admin/cookies', undefined, clientToken)).status).toBe(403);
+    const admin = await call('GET', '/api/admin/cookies', undefined, adminToken);
+    expect(admin.status).toBe(200);
+    expect(admin.body.rows.length).toBeGreaterThanOrEqual(2);
+    expect(admin.body.totals.custom).toBeGreaterThanOrEqual(1);
+    expect(admin.body.versions[0].sha256).toHaveLength(64);
+  });
+});
+
 vi.setConfig({ testTimeout: 20_000 });

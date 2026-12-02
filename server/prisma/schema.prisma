@@ -249,3 +249,34 @@ model WaitlistEntry {
 
   @@index([status, date])
 }
+
+// Elección sobre cookies de un navegador. Cada cambio es un registro nuevo e
+// inalterable: es la prueba del consentimiento (art. 7.1 RGPD). La IP se guarda
+// truncada y con un hash con sal, nunca entera.
+model CookieConsent {
+  id            String   @id @default(cuid())
+  consentId     String // identificador del navegador: enlaza todas sus elecciones
+  userId        String? // si tenía la sesión iniciada
+  policyVersion String
+  action        String // accept_all | reject_all | custom | withdraw
+  method        String // banner | settings | gpc
+  choices       String // JSON: { necessary: true, preferences: false, analytics: false }
+  ipTruncated   String?
+  ipHash        String?
+  userAgent     String?
+  pageUrl       String?
+  language      String?
+  expiresAt     DateTime // cuándo caduca el consentimiento y se vuelve a preguntar
+  createdAt     DateTime @default(now())
+
+  @@index([consentId])
+  @@index([createdAt])
+}
+
+// Texto del aviso archivado con su huella, para acreditar qué se informó en cada versión.
+model CookiePolicyVersion {
+  version   String   @id
+  content   String // JSON con textos, categorías e inventario
+  sha256    String
+  createdAt DateTime @default(now())
+}

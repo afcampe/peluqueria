@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { attendanceRouter, whatsappWebhook } from './routes/attendance.js';
 import { authRouter } from './routes/auth.js';
+import { adminCookiesRouter, cookiesRouter } from './routes/cookies.js';
 import { publicRouter } from './routes/public.js';
 import { ticketsRouter } from './routes/tickets.js';
 import { importsRouter } from './routes/imports.js';
@@ -28,12 +29,17 @@ export function createApp() {
     app.get('/robots.txt', (_req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
   }
 
+  // Detrás del proxy de Railway, para que la IP del consentimiento de cookies sea la real.
+  app.set('trust proxy', 1);
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
   app.use('/api/public/asistencia', attendanceRouter);
+  app.use('/api/public/cookies', cookiesRouter);
   app.use('/api/public', publicRouter);
   app.use('/api/appointments', appointmentsRouter);
   app.use('/api/tickets', ticketsRouter);
+  app.use('/api/admin/cookies', adminCookiesRouter);
   app.use('/api/admin', adminRouter);
 
   serveClient(app);

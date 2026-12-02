@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { openCookieSettings } from '../lib/consent';
 import { useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
 import { Avatar } from './Avatar';
+import { CookieNotice } from './CookieNotice';
 import { IconMenu, IconMoon, IconSun, Logo } from './icons';
 
 export function ThemeToggle() {
@@ -73,9 +75,16 @@ export function Layout() {
             <div className="footer-brand"><Logo size={26} /> {name}</div>
             <p className="muted small">Barbería de caballeros{config?.shop.address && ` · ${config.shop.address}`}{config?.shop.phone && ` · ${config.shop.phone}`}</p>
           </div>
-          <p className="muted small">Fotografías: Thom Holmes, Hair Spies, Redd Francisco y Adam Sherez en Unsplash.</p>
+          <div>
+            <p className="footer-links">
+              <Link to="/cookies">Política de cookies</Link>
+              <button type="button" className="link" onClick={openCookieSettings}>Configurar cookies</button>
+            </p>
+            <p className="muted small">Fotografías: Thom Holmes, Hair Spies, Redd Francisco y Adam Sherez en Unsplash.</p>
+          </div>
         </div>
       </footer>
+      <CookieNotice />
     </div>
   );
 }

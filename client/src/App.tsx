@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { ConfirmHost, Spinner } from './components/ui';
 import { useSession } from './lib/session';
 import { Book } from './pages/Book';
+import { Cookies } from './pages/Cookies';
 import { Home } from './pages/Home';
 import { Login, Register } from './pages/Login';
 import { MyAppointments } from './pages/MyAppointments';
@@ -13,6 +14,7 @@ import { Agenda } from './pages/admin/Agenda';
 import { Incidents } from './pages/admin/Incidents';
 import { ImportList, ImportReview } from './pages/admin/Import';
 import { Closures } from './pages/admin/Closures';
+import { CookieConsents } from './pages/admin/Cookies';
 import { Dashboard } from './pages/admin/Dashboard';
 import { Messages } from './pages/admin/Messages';
 import { Settings } from './pages/admin/Settings';
@@ -44,6 +46,7 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="entrar" element={<Login />} />
+          <Route path="cookies" element={<Cookies />} />
           <Route path="registro" element={<Register />} />
           <Route path="reservar" element={<RequireAuth client><Book /></RequireAuth>} />
           <Route path="mis-citas" element={<RequireAuth client><MyAppointments /></RequireAuth>} />
@@ -59,6 +62,7 @@ export function App() {
             <Route path="cierres" element={<Closures />} />
             <Route path="avisos" element={<Messages />} />
             <Route path="whatsapp" element={<WhatsApp />} />
+            <Route path="cookies" element={<CookieConsents />} />
             <Route path="configuracion" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,6 +6,7 @@ import { resumeImportQueue } from './services/agendaImport.js';
 import { fillMissingVat, issueMissingRectifications } from './services/tickets.js';
 import { runWaitlist } from './services/waitlist.js';
 import { runReminders } from './services/reminders.js';
+import { archivePolicyVersion, purgeOldConsents } from './services/cookieConsent.js';
 
 const server = createApp().listen(config.port, () => {
   console.log(`API de Peluquería Armando en http://localhost:${config.port}`);
@@ -13,6 +14,11 @@ const server = createApp().listen(config.port, () => {
 
 // Retoma la lectura de fotos de la agenda que quedara pendiente.
 resumeImportQueue().catch((e) => console.error('[importación]', e));
+
+// Archiva el texto del aviso de cookies vigente y tira los registros ya prescritos.
+archivePolicyVersion()
+  .then(() => purgeOldConsents())
+  .catch((e) => console.error('[cookies]', e));
 
 // Rectificativos que no se pudieron emitir en su momento.
 const rectify = () => issueMissingRectifications().catch((e) => console.error('[rectificativos]', e));
