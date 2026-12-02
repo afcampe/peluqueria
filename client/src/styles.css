@@ -820,6 +820,12 @@ button.day-cell:hover { border-color: var(--accent); color: var(--text); }
 .agenda-block { border-style: dashed; background: var(--surface-2); }
 .wk-block { display: flex; flex-direction: column; gap: 1px; padding: .3rem .4rem; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--muted); font: inherit; font-size: .75rem; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .wk-block:hover { border-color: var(--text); color: var(--text); }
+/* Hueco libre de la vista Semana: se pulsa para elegir el día y la hora de una cita nueva */
+.wk-pick { flex: 1; min-height: 1.6rem; display: flex; align-items: center; justify-content: center; padding: 0; font: inherit; font-size: .78rem;
+  line-height: 1; color: color-mix(in srgb, var(--muted) 45%, transparent); background: none; border: 1px dashed transparent; border-radius: 4px; cursor: pointer; }
+.wk-pick:hover { color: var(--accent-strong); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.wk-pick.selected { color: var(--accent-strong); font-weight: 600; border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
 .block-appts { list-style: none; padding: 0; margin: 0 0 .75rem; }
 .block-appts li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .75rem; padding: .4rem 0; border-bottom: 1px solid var(--border); }
 

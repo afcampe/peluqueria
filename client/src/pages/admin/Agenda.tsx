@@ -41,8 +41,9 @@ export function Agenda() {
   const [modal, setModal] = useState<ModalState | null>(null);
   const [blockDay, setBlockDay] = useState<string | null>(null); // ventana «Bloquear horas»
   const [blockVersion, setBlockVersion] = useState(0);
+  const [slot, setSlot] = useState<string | null>(null); // franja elegida en la vista Semana: «AAAA-MM-DD HH:MM»
 
-  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* sin almacenamiento */ } };
+  const setView = (v: View) => { setSlot(null); setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* sin almacenamiento */ } };
 
   // Rango que se pide al servidor según la vista
   const range = useMemo(() => {
@@ -61,7 +62,7 @@ export function Agenda() {
   const loadClosures = useCallback(() => { api.get<Closure[]>('/admin/closures').then(setClosures).catch(() => {}); }, []);
   useEffect(() => { loadClosures(); }, [loadClosures]);
 
-  const done = (msg: string) => { setModal(null); setError(''); setFlash(msg); load(true); setBlockVersion((v) => v + 1); };
+  const done = (msg: string) => { setModal(null); setSlot(null); setError(''); setFlash(msg); load(true); setBlockVersion((v) => v + 1); };
   const unblock = async (c: Closure) => {
     const ok = await confirmDialog({
       title: 'Desbloquear', confirmLabel: 'Desbloquear',
@@ -105,8 +106,8 @@ export function Agenda() {
   // «Nueva cita» empieza en el día seleccionado del mes, si en él se puede reservar.
   const newApptDay = view === 'month' && selectedDay >= localISODate() && selectedDay <= localISODate(new Date(), config?.bookingHorizonDays ?? 365) ? selectedDay : undefined;
 
-  const step = (dir: 1 | -1) => setAnchor(view === 'week' ? addDays(anchor, 7 * dir) : addMonths(anchor, dir));
-  const goToday = () => { setAnchor(localISODate()); setSelectedDay(localISODate()); };
+  const step = (dir: 1 | -1) => { setSlot(null); setAnchor(view === 'week' ? addDays(anchor, 7 * dir) : addMonths(anchor, dir)); };
+  const goToday = () => { setSlot(null); setAnchor(localISODate()); setSelectedDay(localISODate()); };
   const title = view === 'week' ? weekLabel(startOfWeek(anchor)) : monthLabel(anchor);
 
   return (
@@ -115,7 +116,9 @@ export function Agenda() {
         <h1>Agenda</h1>
         <div className="actions">
           <button className="btn" onClick={() => setBlockDay(view === 'list' ? from : view === 'month' ? selectedDay : anchor)}>Bloquear horas</button>
-          <button className="btn btn-primary" onClick={() => setModal({ kind: 'new' })}>Nueva cita</button>
+          <button className="btn btn-primary" onClick={() => setModal({ kind: 'new' })}>
+            Nueva cita{slot && ` · ${dateShort(`${slot.slice(0, 10)}T12:00:00Z`)}, ${slot.slice(11)}`}
+          </button>
         </div>
       </div>
 
@@ -134,7 +137,7 @@ export function Agenda() {
           </div>
         )}
         <label className="inline">Estado
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select value={status} onChange={(e) => { setSlot(null); setStatus(e.target.value); }}>
             <option value="">Todos</option>
             {Object.entries(statusLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -165,7 +168,8 @@ export function Agenda() {
       )}
 
       {list && view === 'week' && config && (
-        <WeekView start={startOfWeek(anchor)} byDay={byDay} config={config} closures={closures} onOpen={(a) => setModal({ kind: 'detail', appt: a })} onUnblock={unblock} />
+        <WeekView start={startOfWeek(anchor)} byDay={byDay} config={config} closures={closures} onOpen={(a) => setModal({ kind: 'detail', appt: a })} onUnblock={unblock}
+          slot={slot} onSlot={status ? null : setSlot} />
       )}
 
       {list && view === 'month' && config && (
@@ -195,7 +199,10 @@ export function Agenda() {
           <AppointmentCard a={modal.appt!} act={act} />
         </Modal>
       )}
-      {modal?.kind === 'new' && <NewAppointmentModal initialDate={newApptDay} onClose={() => setModal(null)} onDone={done} />}
+      {modal?.kind === 'new' && (
+        <NewAppointmentModal initialDate={newApptDay} initialStart={slot ? new Date(`${slot.slice(0, 10)}T${slot.slice(11)}`).toISOString() : null}
+          onClose={() => setModal(null)} onDone={done} />
+      )}
       {modal?.kind === 'move' && <MoveModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'cancel' && <CancelModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'refund' && <OnlineRefundModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
@@ -289,8 +296,10 @@ const inClosure = (closures: Closure[], day: string, hhmm: string) => {
 const dayClosed = (closures: Closure[], day: string) =>
   closures.some((c) => !isBlock(c) && isoToLocalDate(c.startAt) <= day && day <= isoToLocalDate(c.endAt));
 
-function WeekView({ start, byDay, config, closures, onOpen, onUnblock }: {
+function WeekView({ start, byDay, config, closures, onOpen, onUnblock, slot, onSlot }: {
   start: string; byDay: Map<string, Appointment[]>; config: PublicConfig; closures: Closure[]; onOpen: (a: Appointment) => void; onUnblock: (c: Closure) => void;
+  // Franja elegida para la nueva cita («AAAA-MM-DD HH:MM»); con onSlot a null no se pueden elegir huecos.
+  slot: string | null; onSlot: ((s: string | null) => void) | null;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const step = config.slotMinutes;
@@ -334,6 +343,9 @@ function WeekView({ start, byDay, config, closures, onOpen, onUnblock }: {
                 const appts = cell.get(`${d} ${hhmm}`) ?? [];
                 const inHours = (config.weeklySchedule[String(isoWeekday(d))] ?? []).some((r) => r.start <= hhmm && hhmm < r.end);
                 const block = inHours ? blockOn(d, m) : undefined;
+                // Hueco libre que aún no ha pasado: se puede elegir para la nueva cita.
+                const key = `${d} ${hhmm}`;
+                const free = !!onSlot && isOpen(d, hhmm) && !appts.length && !block && new Date(`${d}T${hhmm}`) > new Date();
                 return (
                   <div key={d} className={`wk-cell ${isOpen(d, hhmm) ? '' : 'closed'} ${gap ? 'gap' : ''} ${d === today ? 'is-today' : ''}`}>
                     {appts.map((a) => {
@@ -352,6 +364,13 @@ function WeekView({ start, byDay, config, closures, onOpen, onUnblock }: {
                         <strong>Bloqueada</strong>{block.reason && <span>{block.reason}</span>}
                       </button>
                     )}
+                    {free && (
+                      <button type="button" className={`wk-pick ${slot === key ? 'selected' : ''}`} aria-pressed={slot === key}
+                        onClick={() => onSlot?.(slot === key ? null : key)}
+                        title={`${dateShort(`${d}T12:00:00Z`)}, ${hhmm} · elegir esta hora para una cita nueva`}>
+                        <span>{slot === key ? `✓ ${hhmm}` : '+'}</span>
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -363,7 +382,7 @@ function WeekView({ start, byDay, config, closures, onOpen, onUnblock }: {
         <span><i className="pay-dot pay-paid" /> Pagada</span>
         <span><i className="pay-dot pay-unpaid" /> Pendiente de cobro</span>
         <span><i className="swatch swatch-closed" /> Cerrado</span>
-        <span className="muted">Pulsa una cita para ver sus opciones.</span>
+        <span className="muted">Pulsa una cita para ver sus opciones{onSlot && ', o un hueco libre para elegir el día y la hora de una cita nueva'}.</span>
       </p>
     </div>
   );
