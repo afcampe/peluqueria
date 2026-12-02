@@ -40,7 +40,7 @@ const consentSchema = z.object({
   page: z.string().max(300).optional(),
 });
 
-cookiesRouter.post('/consent', h(async (req, res) => {
+cookiesRouter.post('/preferencias', h(async (req, res) => {
   const b = consentSchema.parse(req.body);
   const row = await CC.recordConsent({
     consentId: b.consentId, action: b.action, method: b.method, choices: b.choices,
@@ -66,7 +66,7 @@ adminCookiesRouter.get('/', h(async (req, res) => {
   });
 }));
 
-adminCookiesRouter.get('/export.csv', h(async (_req, res) => {
+adminCookiesRouter.get('/registro.csv', h(async (_req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="consentimientos-cookies-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(`﻿${await CC.exportConsentsCsv()}`);

@@ -846,17 +846,17 @@ button.day-cell:hover { border-color: var(--accent); color: var(--text); }
 .wa-list .nowrap { white-space: nowrap; margin-left: .5rem; }
 
 /* ---- Aviso de cookies (primera capa), panel y política ---- */
-.cookie-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--surface); border-top: 1px solid var(--border);
+.pa-pnotice { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--surface); border-top: 1px solid var(--border);
   box-shadow: 0 -4px 24px rgba(0, 0, 0, .12); }
-.cookie-bar-inner { max-width: 1200px; margin: 0 auto; padding: 1rem; display: flex; gap: 1rem 2rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.cookie-bar h2 { font-size: 1.1rem; margin: 0 0 .3rem; }
-.cookie-bar p { margin: 0 0 .35rem; font-size: .85rem; max-width: 70ch; }
-.cookie-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.cookie-cats { list-style: none; padding: 0; margin: .75rem 0; }
-.cookie-cats li { padding: .6rem 0; border-bottom: 1px solid var(--border); }
-.cookie-cats li:last-child { border-bottom: 0; }
-.cookie-cats p { margin: .25rem 0 0 1.6rem; }
-.cookie-flash { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 70; padding: .6rem 1.1rem;
+.pa-pnotice-inner { max-width: 1200px; margin: 0 auto; padding: 1rem; display: flex; gap: 1rem 2rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pa-pnotice h2 { font-size: 1.1rem; margin: 0 0 .3rem; }
+.pa-pnotice p { margin: 0 0 .35rem; font-size: .85rem; max-width: 70ch; }
+.pa-pnotice-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.pa-pprefs { list-style: none; padding: 0; margin: .75rem 0; }
+.pa-pprefs li { padding: .6rem 0; border-bottom: 1px solid var(--border); }
+.pa-pprefs li:last-child { border-bottom: 0; }
+.pa-pprefs p { margin: .25rem 0 0 1.6rem; }
+.pa-pflash { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 70; padding: .6rem 1.1rem;
   background: var(--text); color: var(--surface); border-radius: var(--radius); font-size: .85rem; box-shadow: var(--shadow); }
 .footer-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .85rem; }
 .legal { max-width: 75ch; margin: 0 auto 2rem; }
@@ -865,11 +865,11 @@ button.day-cell:hover { border-color: var(--accent); color: var(--text); }
 .legal code { font-size: .85em; background: var(--surface-2); padding: .1rem .3rem; border-radius: 3px; }
 .legal-list dt { font-weight: 600; margin-top: .8rem; }
 .legal-list dd { margin: .2rem 0 0; color: var(--muted); }
-body.has-cookie-bar { padding-bottom: 9rem; }
+body.has-pnotice { padding-bottom: 9rem; }
 @media (max-width: 720px) {
-  .cookie-bar { max-height: 85vh; overflow-y: auto; }
-  .cookie-bar p { font-size: .8rem; line-height: 1.45; }
-  .cookie-actions { width: 100%; }
-  .cookie-actions .btn, .cookie-actions .link { flex: 1 1 auto; text-align: center; }
-  body.has-cookie-bar { padding-bottom: 22rem; }
+  .pa-pnotice { max-height: 85vh; overflow-y: auto; }
+  .pa-pnotice p { font-size: .8rem; line-height: 1.45; }
+  .pa-pnotice-actions { width: 100%; }
+  .pa-pnotice-actions .btn, .pa-pnotice-actions .link { flex: 1 1 auto; text-align: center; }
+  body.has-pnotice { padding-bottom: 22rem; }
 }

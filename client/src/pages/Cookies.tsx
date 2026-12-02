@@ -1,25 +1,28 @@
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
-import { openCookieSettings, type CookieInfo } from '../lib/consent';
+import { loadCookieInfo, openCookieSettings, type CookieInfo } from '../lib/consent';
 import { useSession } from '../lib/session';
-import { Spinner } from '../components/ui';
+import { Alert, Spinner } from '../components/ui';
 
 /** Política de cookies (segunda capa del aviso): qué se guarda, para qué y cómo cambiarlo. */
 export function Cookies() {
   const { config } = useSession();
   const [info, setInfo] = useState<CookieInfo | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => { api.get<CookieInfo>('/public/cookies').then(setInfo).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { loadCookieInfo().then(setInfo); }, []);
 
   const shop = config?.shop.name ?? 'Peluquería Armando';
-  if (error) return <p className="empty">{error}</p>;
   if (!info) return <Spinner />;
   const name = (key: string) => info.categories.find((c) => c.key === key)?.name ?? key;
 
   return (
     <article className="legal">
       <h1>Política de cookies</h1>
-      <p className="muted small">Versión {info.version}</p>
+      <p className="muted small">Versión {info.version || '(no se ha podido cargar)'}</p>
+      {!info.items.length && (
+        <Alert kind="info">
+          Tu navegador está bloqueando la parte de la web que trae este detalle (es habitual con escudos o bloqueadores
+          de anuncios). Abajo verás un resumen; para ver la lista completa, desactiva el bloqueo en esta página.
+        </Alert>
+      )}
 
       <p>
         Esta página explica qué guarda {shop} en tu navegador cuando usas la web de reservas, para qué sirve
@@ -40,7 +43,7 @@ export function Cookies() {
         Todo lo que hay ahora mismo es <strong>propio y técnico</strong>. No se usan cookies de terceros,
         no se comparte nada con otras empresas, no hay publicidad ni se elaboran perfiles.
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" hidden={!info.items.length}>
         <table className="table">
           <thead>
             <tr><th>Nombre</th><th>Tipo</th><th>Categoría</th><th>Responsable</th><th>Finalidad</th><th>Duración</th></tr>

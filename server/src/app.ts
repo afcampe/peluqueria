@@ -35,11 +35,12 @@ export function createApp() {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
   app.use('/api/public/asistencia', attendanceRouter);
-  app.use('/api/public/cookies', cookiesRouter);
+  // Sin «cookie» en la ruta: los escudos de Brave y los bloqueadores filtran esa palabra.
+  app.use('/api/public/privacidad', cookiesRouter);
   app.use('/api/public', publicRouter);
   app.use('/api/appointments', appointmentsRouter);
   app.use('/api/tickets', ticketsRouter);
-  app.use('/api/admin/cookies', adminCookiesRouter);
+  app.use('/api/admin/privacidad', adminCookiesRouter);
   app.use('/api/admin', adminRouter);
 
   serveClient(app);

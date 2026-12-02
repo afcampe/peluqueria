@@ -28,7 +28,7 @@ export function CookieConsents() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      api.get<Data>(`/admin/cookies?q=${encodeURIComponent(q)}`).then(setData).catch((e) => setError(e.message));
+      api.get<Data>(`/admin/privacidad?q=${encodeURIComponent(q)}`).then(setData).catch((e) => setError(e.message));
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
@@ -36,7 +36,7 @@ export function CookieConsents() {
   const download = async () => {
     setError('');
     try {
-      const b = await api.blob('/admin/cookies/export.csv');
+      const b = await api.blob('/admin/privacidad/registro.csv');
       const url = URL.createObjectURL(b);
       const a = document.createElement('a');
       a.href = url;
