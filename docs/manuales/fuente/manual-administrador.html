@@ -17,7 +17,7 @@
     <div class="title">
       <div class="eyebrow">Panel de administración</div>
       <h1>Manual del administrador</h1>
-      <p class="lead">Guía completa del panel: agenda diaria, semanal y mensual, citas y series, cobros y tickets, cancelaciones con devolución, clientes, importación de la agenda en papel, anulaciones, cierres, avisos y recordatorios por email y WhatsApp, y configuración del negocio.</p>
+      <p class="lead">Guía completa del panel: agenda diaria, semanal y mensual, citas y series, cobros y tickets, cancelaciones con devolución, clientes, importación de la agenda en papel, anulaciones, cierres, avisos y recordatorios por email y WhatsApp, cookies y configuración del negocio.</p>
       <div class="meta">
         <div><strong>Para</strong>Dueño y personal de la peluquería</div>
         <div><strong>Acceso</strong>Cuenta de tipo Administrador</div>
@@ -51,6 +51,8 @@
     <li><a href="#whatsapp">WhatsApp</a></li>
     <li><a href="#config">Configuración</a>
       <ol><li>Citas</li><li>Periódicas</li><li>Lista de espera</li><li>Horario</li><li>Recordatorios</li><li>Formas de pago</li><li>Datos</li><li>Tickets</li><li>Servicios</li><li>Integraciones</li></ol></li>
+    <li><a href="#cookies">Cookies y consentimiento</a>
+      <ol><li>El aviso</li><li>El panel de configuración</li><li>La política de cookies</li><li>Registro de consentimientos</li><li>Cambiar el aviso</li></ol></li>
     <li><a href="#chuleta">Resumen de reglas y preguntas frecuentes</a></li>
   </ol>
 </section>
@@ -83,6 +85,7 @@
       <tr><td>Cierres</td><td>Vacaciones, festivos o ausencias: bloquean las reservas en esas fechas.</td></tr>
       <tr><td>Avisos email</td><td>Enviar emails a todos los clientes, a los que tienen cita un día o a clientes elegidos.</td></tr>
       <tr><td>WhatsApp</td><td>Preparar mensajes de WhatsApp a los clientes con el texto ya escrito.</td></tr>
+      <tr><td>Cookies</td><td>Registro de lo que cada visitante eligió en el aviso de cookies: la prueba del consentimiento.</td></tr>
       <tr><td>Configuración</td><td>Duración de las citas, horario, recordatorios automáticos, formas de pago, datos de la peluquería, tickets, servicios y precios.</td></tr>
     </tbody>
   </table>
@@ -190,11 +193,22 @@
   <figure class="sm"><img src="capturas/a-semana-detalle.jpg" alt=""><figcaption><b>Figura 3.4</b> · Ventana de una cita abierta desde la vista Semana</figcaption></figure>
   <div class="tip"><p>En el móvil la semana no cabe en la pantalla: desliza la tabla hacia los lados. La columna de las horas se queda fija.</p></div>
 
+  <p><strong>Elegir el día y la hora de una cita nueva.</strong> Los huecos libres muestran un <strong>+</strong>: son las horas que están dentro del horario, sin cita, sin bloquear y que todavía no han pasado. Pulsa uno y queda marcado con su hora («✓ 11:00»).</p>
+  <figure><img src="capturas/a-semana-hueco.jpg" alt=""><figcaption><b>Figura 3.5</b> · Huecos libres con «+» y el de las 11:00 del jueves ya elegido</figcaption></figure>
+  <ul>
+    <li>El botón de arriba pasa a decir <span class="btn-ref dark">Nueva cita · Jue, 3 dic, 11:00</span>. Al pulsarlo y elegir el cliente, el calendario ya se abre en ese día con esa hora seleccionada: solo queda pulsar <span class="btn-ref dark">Crear cita</span>.</li>
+    <li>Para desmarcarlo, vuelve a pulsar el mismo hueco.</li>
+    <li>La elección se olvida al crear la cita, al cambiar de semana, al pulsar <span class="btn-ref">Hoy</span> y al cambiar de vista.</li>
+  </ul>
+  <figure><img src="capturas/a-nueva-cita-slot.jpg" alt=""><figcaption><b>Figura 3.6</b> · El botón recuerda el día y la hora elegidos</figcaption></figure>
+  <div class="note"><p><strong>Con un filtro de estado puesto no se pueden elegir huecos.</strong> La rejilla no está mostrando todas las citas y un hueco podría parecer libre sin estarlo. Pon el filtro <span class="ui">Estado</span> en «Todos» y los <strong>+</strong> vuelven a aparecer.</p></div>
+
   <h3>Vista Mes</h3>
   <p>Un calendario del mes completo. Cada día indica cuántas citas tiene y las primeras con su hora. El número en un círculo naranja, arriba a la derecha, indica cuántas citas de ese día están <strong>pendientes de cobro</strong>.</p>
-  <figure><img src="capturas/a-agenda-mes.jpg" alt=""><figcaption><b>Figura 3.5</b> · Vista Mes</figcaption></figure>
+  <figure><img src="capturas/a-agenda-mes.jpg" alt=""><figcaption><b>Figura 3.7</b> · Vista Mes</figcaption></figure>
   <p><strong>Pulsa un día</strong> para ver debajo todas sus citas con sus botones, igual que en la vista Lista.</p>
-  <figure><img src="capturas/a-mes-dia.jpg" alt=""><figcaption><b>Figura 3.6</b> · Citas del día elegido en la vista Mes</figcaption></figure>
+  <figure><img src="capturas/a-mes-dia.jpg" alt=""><figcaption><b>Figura 3.8</b> · Citas del día elegido en la vista Mes</figcaption></figure>
+  <p>Con un día seleccionado, <span class="btn-ref dark">Nueva cita</span> abre el calendario directamente en <strong>ese día</strong> en vez de en hoy. Si el día ya ha pasado o cae más allá del plazo en que se puede reservar (1 año), se abre en hoy, como siempre. En las vistas Lista y Semana el calendario parte de hoy, salvo que hayas elegido un hueco en la semana.</p>
 
   <h3>Bloquear horas</h3>
   <p>Para no atender unas horas sueltas (un trámite, llegar más tarde, salir antes) sin tocar el horario. Nadie puede reservarlas y los clientes no ven el motivo.</p>
@@ -204,8 +218,8 @@
     <li>Si una hora tiene cita, sale el nombre del cliente y no se puede marcar. Debajo, en <span class="ui">Citas de ese día</span>, usa <span class="btn-ref">Cambiar hora</span> o <span class="btn-ref red">Cancelar</span>; al terminar vuelves a esta ventana.</li>
     <li>Escribe el <strong>motivo</strong> si quieres y pulsa <span class="btn-ref dark">Bloquear</span>.</li>
   </ol>
-  <figure class="sm"><img src="capturas/a-modal-bloquear-horas.jpg" alt=""><figcaption><b>Figura 3.7</b> · Bloquear horas</figcaption></figure>
-  <figure><img src="capturas/a-hora-bloqueada.jpg" alt=""><figcaption><b>Figura 3.8</b> · Horas bloqueadas en la vista Lista</figcaption></figure>
+  <figure class="sm"><img src="capturas/a-modal-bloquear-horas.jpg" alt=""><figcaption><b>Figura 3.9</b> · Bloquear horas</figcaption></figure>
+  <figure><img src="capturas/a-hora-bloqueada.jpg" alt=""><figcaption><b>Figura 3.10</b> · Horas bloqueadas en la vista Lista</figcaption></figure>
   <ul>
     <li>Para que vuelvan a estar libres, pulsa <span class="btn-ref">Desbloquear</span>. Las horas seguidas forman un solo bloque y se desbloquean juntas.</li>
     <li>Si alguien reserva una de las horas mientras tanto, no se bloquea ninguna y la app te avisa.</li>
@@ -232,10 +246,10 @@
     </tbody>
   </table>
   <div class="pair">
-    <figure><img src="capturas/a-cita-pendiente.jpg" alt=""><figcaption><b>Figura 3.9</b> · Pendiente de cobro</figcaption></figure>
-    <figure><img src="capturas/a-cita-cobrada.jpg" alt=""><figcaption><b>Figura 3.10</b> · Cobrada en el local con ticket</figcaption></figure>
+    <figure><img src="capturas/a-cita-pendiente.jpg" alt=""><figcaption><b>Figura 3.11</b> · Pendiente de cobro</figcaption></figure>
+    <figure><img src="capturas/a-cita-cobrada.jpg" alt=""><figcaption><b>Figura 3.12</b> · Cobrada en el local con ticket</figcaption></figure>
   </div>
-  <figure><img src="capturas/a-cita-paypal.jpg" alt=""><figcaption><b>Figura 3.11</b> · Pagada con PayPal: ticket, Corregir cobro y Cancelar</figcaption></figure>
+  <figure><img src="capturas/a-cita-paypal.jpg" alt=""><figcaption><b>Figura 3.13</b> · Pagada con PayPal: ticket, Corregir cobro y Cancelar</figcaption></figure>
 </section>
 
 <!-- ============================================================ 4 -->
@@ -247,7 +261,7 @@
     <li>En la Agenda, pulsa <span class="btn-ref dark">Nueva cita</span>.</li>
     <li>Escribe el nombre, email o teléfono del cliente en <span class="ui">Buscar cliente</span> y pulsa su nombre en la lista. Si no existe, créalo antes en Usuarios (capítulo 6).</li>
     <li>Elige el <strong>servicio</strong>.</li>
-    <li>Elige el <strong>día</strong> con las flechas o el calendario y pulsa una <strong>hora libre</strong>.</li>
+    <li>Elige el <strong>día</strong> con las flechas o el calendario y pulsa una <strong>hora libre</strong>. Si venías de elegir un hueco en la vista Semana, el día y la hora ya vienen puestos; si venías de un día seleccionado en la vista Mes, el calendario se abre en él (capítulo 3).</li>
     <li>Si quieres, escribe una <strong>nota</strong> interna (aparece en la tarjeta de la cita en la Agenda).</li>
     <li>Pulsa <span class="btn-ref dark">Crear cita</span>. El cliente recibe un email con la reserva.</li>
   </ol>
@@ -744,9 +758,51 @@
   <div class="note"><p>Si el email aparece «en modo prueba», los emails no llegan a los clientes: falta configurar el servidor de correo (SMTP).</p></div>
 </section>
 
-<!-- ============================================================ 12 -->
+<!-- ============================================================ 13 -->
+<section class="chapter" id="cookies">
+  <h2><span class="n">13</span>Cookies y consentimiento</h2>
+  <p class="intro">La web pregunta a cada visitante qué permite guardar en su navegador y deja constancia de lo que eligió. Tú no tienes que hacer nada para que funcione: el aviso sale solo. Esta pantalla sirve para poder <strong>demostrarlo</strong> si alguien lo pide.</p>
+
+  <h3>El aviso</h3>
+  <p>La primera vez que alguien entra en la web (sea cliente o no) aparece abajo una barra con tres opciones: <span class="btn-ref dark">Aceptar todas</span>, <span class="btn-ref">Rechazar todas</span> y <span class="ui">Configurar</span>. Hasta que elija, solo funciona lo imprescindible. Rechazar no tiene ninguna consecuencia: la web funciona igual.</p>
+  <figure><img src="capturas/a-cookies-aviso.jpg" alt=""><figcaption><b>Figura 13.1</b> · El aviso, abajo de la página</figcaption></figure>
+
+  <h3>El panel de configuración</h3>
+  <p><span class="ui">Configurar</span> abre la segunda capa, con las tres categorías y sus botones <span class="btn-ref dark">Guardar mi elección</span>, <span class="btn-ref">Aceptar todas</span> y <span class="btn-ref">Rechazar todas</span>.</p>
+  <figure class="sm"><img src="capturas/a-cookies-panel.jpg" alt=""><figcaption><b>Figura 13.2</b> · Panel de configuración de cookies</figcaption></figure>
+  <table>
+    <thead><tr><th>Categoría</th><th>Qué es</th></tr></thead>
+    <tbody>
+      <tr><td>Técnicas o necesarias</td><td>Imprescindibles para que la web funcione o para lo que pide el propio visitante. <strong>Siempre activas</strong>: no se pueden desactivar y no necesitan su permiso.</td></tr>
+      <tr><td>Preferencias o personalización</td><td>Recordarían opciones como el idioma. Ahora mismo no se usa ninguna.</td></tr>
+      <tr><td>Analíticas o de medición</td><td>Servirían para saber de forma agregada cómo se usa la web. Ahora mismo no se usa ninguna.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>La política de cookies</h3>
+  <p>En el <strong>pie de todas las páginas</strong> hay dos enlaces: <span class="ui">Política de cookies</span>, que abre una página con el inventario de todo lo que se guarda (qué es, para qué sirve, quién es el responsable y cuánto dura), y <span class="ui">Configurar cookies</span>, que vuelve a abrir el panel para cambiar de opinión cuando se quiera.</p>
+  <div class="note"><p><strong>Solo hay almacenamiento propio y técnico.</strong> La web guarda cuatro cosas en el navegador: <span class="ui">pa_token</span> (la sesión iniciada), <span class="ui">pa_theme</span> (tema claro u oscuro), <span class="ui">pa_consent</span> (la elección sobre cookies) y <span class="ui">pa_agenda_view</span> (si la agenda se ve en lista, semana o mes). No hay cookies de terceros, ni publicidad, ni perfiles.</p></div>
+  <p>La elección se guarda <strong>12 meses</strong>; pasado ese plazo se vuelve a preguntar. También se vuelve a preguntar si cambia el texto del aviso.</p>
+
+  <h3>Registro de consentimientos</h3>
+  <p>La pestaña <span class="ui">Cookies</span> del panel guarda cada elección como prueba: quién la hizo, cuándo y qué texto se le mostró.</p>
+  <figure><img src="capturas/a-cookies-registro.jpg" alt=""><figcaption><b>Figura 13.3</b> · Registro de consentimientos</figcaption></figure>
+  <ul>
+    <li>Arriba, los totales de los <strong>últimos 30 días</strong>: elecciones, navegadores distintos, cuántos aceptaron todas, cuántos rechazaron o retiraron el permiso y cuántos lo personalizaron.</li>
+    <li>La tabla indica la <strong>fecha</strong>, el <strong>identificador del navegador</strong>, el <strong>cliente</strong> si tenía la sesión iniciada (o «Sin sesión»), la <strong>elección</strong>, <strong>desde dónde</strong> la hizo (el aviso o el panel, y en qué página), las <strong>categorías aceptadas</strong>, la <strong>versión del aviso</strong>, la <strong>IP truncada</strong> y cuándo <strong>caduca</strong>.</li>
+    <li><span class="ui">Buscar</span> filtra por el identificador del navegador o por el del cliente.</li>
+    <li><span class="btn-ref">Descargar CSV</span> guarda todo el registro en un archivo que se abre con Excel.</li>
+    <li>Abajo, la tabla de <strong>versiones del aviso</strong>: el texto de cada versión queda archivado con su huella SHA-256, que permite demostrar que no se ha tocado.</li>
+  </ul>
+  <div class="warn"><p>Los registros <strong>no se modifican nunca</strong> y se borran solos 3 años después de caducar. No hay forma de editarlos ni de borrarlos a mano: en eso consiste la prueba.</p></div>
+
+  <h3>Cambiar el aviso</h3>
+  <p>Si algún día se añade una cookie o una herramienta nueva (por ejemplo una analítica), hay que anotarla y <strong>subir la versión del aviso</strong> en el archivo <span class="ui">server/src/services/cookies.ts</span>. Al hacerlo se vuelve a preguntar a todo el mundo y la versión nueva aparece en la tabla de versiones. Es una tarea técnica, de quien mantenga la app.</p>
+</section>
+
+<!-- ============================================================ 14 -->
 <section class="chapter" id="chuleta">
-  <h2><span class="n">13</span>Resumen de reglas y preguntas frecuentes</h2>
+  <h2><span class="n">14</span>Resumen de reglas y preguntas frecuentes</h2>
   <h3>Reglas de un vistazo</h3>
   <table>
     <thead><tr><th>Tema</th><th>Regla</th></tr></thead>
@@ -803,6 +859,8 @@
     <dd>Solo se puede antes de la primera cita. Después la duración y el horario quedan fijos para que no se descuadre la agenda.</dd>
     <dt>Un día tengo que hacer un trámite o abrir más tarde.</dt>
     <dd>En la Agenda, pulsa <span class="btn-ref">Bloquear horas</span> y marca las que no vas a atender (capítulo 3).</dd>
+    <dt>Un cliente pregunta qué guarda la web en su navegador, o quiere cambiar lo que aceptó.</dt>
+    <dd>En el pie de cualquier página tiene <span class="ui">Política de cookies</span>, con la lista completa, y <span class="ui">Configurar cookies</span> para cambiar su elección (capítulo 13).</dd>
     <dt>¿Dónde están guardados los tickets?</dt>
     <dd>Los PDF se guardan en el servidor, en carpetas por año y mes. Conviene incluir esa carpeta en las copias de seguridad.</dd>
   </dl>

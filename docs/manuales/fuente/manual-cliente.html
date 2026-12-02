@@ -17,7 +17,7 @@
     <div class="title">
       <div class="eyebrow">Aplicación de reservas</div>
       <h1>Manual del cliente</h1>
-      <p class="lead">Cómo crear tu cuenta, reservar y pagar tus citas, reservar varias de una vez, cambiar o anular una cita, descargar tus tickets y ajustar tu perfil, paso a paso.</p>
+      <p class="lead">Cómo crear tu cuenta, reservar y pagar tus citas, reservar varias de una vez, cambiar o anular una cita, descargar tus tickets, ajustar tu perfil y decidir qué guarda la app en tu navegador, paso a paso.</p>
       <div class="meta">
         <div><strong>Para</strong>Clientes de la peluquería</div>
         <div><strong>Funciona en</strong>Navegador, móvil (Android e iOS) y ordenador (Mac y Windows)</div>
@@ -47,6 +47,8 @@
     <li><a href="#perfil">Mi perfil</a>
       <ol><li>Datos y foto</li><li>Contraseña</li><li>Recordatorios de tus citas</li><li>Novedades</li><li>Tema claro u oscuro</li></ol></li>
     <li><a href="#movil">En el móvil</a></li>
+    <li><a href="#cookies">Cookies y privacidad</a>
+      <ol><li>El aviso</li><li>Elegir por categorías</li><li>Cambiar de opinión</li><li>Qué se guarda</li></ol></li>
     <li><a href="#faq">Preguntas frecuentes</a></li>
   </ol>
 </section>
@@ -355,8 +357,41 @@
 </section>
 
 <!-- ============================================================ 10 -->
+<section class="chapter" id="cookies">
+  <h2><span class="n">10</span>Cookies y privacidad</h2>
+  <p class="intro">La primera vez que entras, la app te pregunta qué permites que guarde en tu navegador. Puedes decidirlo en un segundo y cambiar de opinión cuando quieras.</p>
+
+  <h3>El aviso</h3>
+  <p>Abajo de la pantalla aparece una barra con el aviso y tres opciones:</p>
+  <ul>
+    <li><span class="btn-ref dark">Aceptar todas</span>: permites todo lo que se explica en el aviso.</li>
+    <li><span class="btn-ref">Rechazar todas</span>: solo se usa lo imprescindible para que la app funcione. <strong>No pierdes nada</strong>: puedes reservar, pagar y ver tus citas igual.</li>
+    <li><span class="ui">Configurar</span>: eliges tú, categoría por categoría.</li>
+  </ul>
+  <figure><img src="capturas/c-cookies-aviso.jpg" alt=""><figcaption><b>Figura 10.1</b> · El aviso, al entrar por primera vez</figcaption></figure>
+
+  <h3>Elegir por categorías</h3>
+  <p><span class="ui">Configurar</span> abre un panel con las tres categorías. Marca las que quieras y pulsa <span class="btn-ref dark">Guardar mi elección</span>; también tienes ahí <span class="btn-ref">Aceptar todas</span> y <span class="btn-ref">Rechazar todas</span>.</p>
+  <figure class="sm"><img src="capturas/c-cookies-panel.jpg" alt=""><figcaption><b>Figura 10.2</b> · Panel de configuración</figcaption></figure>
+  <ul>
+    <li><strong>Técnicas o necesarias</strong> (siempre activas): sin ellas la app no funciona. Son las que mantienen tu sesión iniciada o recuerdan el tema que eliges.</li>
+    <li><strong>Preferencias o personalización:</strong> recordarían opciones como el idioma. Ahora mismo no se usa ninguna.</li>
+    <li><strong>Analíticas o de medición:</strong> servirían para saber de forma agregada cómo se usa la web. Ahora mismo no se usa ninguna.</li>
+  </ul>
+
+  <h3>Cambiar de opinión</h3>
+  <p>En el <strong>pie de cualquier página</strong> tienes siempre dos enlaces: <span class="ui">Política de cookies</span>, que explica con detalle todo lo que se guarda, para qué y cuánto dura, y <span class="ui">Configurar cookies</span>, que vuelve a abrir el panel.</p>
+  <figure><img src="capturas/c-cookies-pie.jpg" alt=""><figcaption><b>Figura 10.3</b> · Los dos enlaces del pie de página</figcaption></figure>
+  <p>Tu elección se guarda <strong>12 meses</strong> en ese dispositivo; después se te vuelve a preguntar. También se te pregunta otra vez si cambia el texto del aviso.</p>
+
+  <h3>Qué se guarda</h3>
+  <p>Todo lo que la app guarda en tu navegador es <strong>suyo y técnico</strong>: no hay cookies de terceros, ni publicidad, ni perfiles. En concreto, cuatro cosas: tu <strong>sesión</strong> iniciada (<span class="ui">pa_token</span>), el <strong>tema</strong> claro u oscuro que elegiste (<span class="ui">pa_theme</span>), tu <strong>elección sobre cookies</strong> (<span class="ui">pa_consent</span>) y, solo para la peluquería, cómo prefiere ver la agenda (<span class="ui">pa_agenda_view</span>).</p>
+  <div class="note"><p>Para poder demostrar que te preguntó, la peluquería guarda la fecha de tu elección, qué elegiste, la versión del aviso que viste y tu dirección IP <strong>truncada</strong> (nunca entera). Si borras los datos del sitio desde tu navegador, se te volverá a preguntar y tendrás que iniciar sesión otra vez.</p></div>
+</section>
+
+<!-- ============================================================ 11 -->
 <section class="chapter" id="faq">
-  <h2><span class="n">10</span>Preguntas frecuentes</h2>
+  <h2><span class="n">11</span>Preguntas frecuentes</h2>
   <dl class="faq">
     <dt>¿Con cuánta antelación puedo reservar?</dt>
     <dd>Hasta un año vista. Para el mismo día, verás las horas que aún estén libres.</dd>
@@ -378,6 +413,8 @@
     <dd>En Mis citas, en la propia cita o en el Historial, con el botón <span class="btn-ref">▤ Ticket</span>. Si pagaste en el local y no lo ves, pídeselo a la peluquería.</dd>
     <dt>¿Puedo reservar para otra persona?</dt>
     <dd>Cada persona debe tener su propia cuenta. Si es un niño, puedes reservar el <em>Corte infantil</em> y escribirlo en <span class="ui">Comentarios</span>.</dd>
+    <dt>Me ha salido un aviso de cookies, ¿qué hago?</dt>
+    <dd>Lo que prefieras: <span class="btn-ref dark">Aceptar todas</span>, <span class="btn-ref">Rechazar todas</span> o <span class="ui">Configurar</span>. Rechazar no tiene ninguna consecuencia y puedes cambiarlo luego desde <span class="ui">Configurar cookies</span>, en el pie (capítulo 10).</dd>
     <dt>¿La app guarda mis datos de pago?</dt>
     <dd>No. El pago se hace en PayPal; la app solo guarda que la cita está pagada y la referencia del pago, para poder devolvértelo si la anulas.</dd>
   </dl>
