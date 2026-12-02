@@ -17,8 +17,8 @@ parar() { # lsof en mac/linux; en Windows (Git Bash) no existe: netstat + taskki
     P=$(lsof -ti tcp:4557 -sTCP:LISTEN || true)
     if [ -n "$P" ]; then kill $P; sleep 1; fi
   else
-    P=$(netstat -ano | awk '/TCP/ && /:4557/ && /LISTENING/ {print $5}' | sort -u)
-    if [ -n "$P" ]; then for p in $P; do taskkill //F //PID "$p" >/dev/null 2>&1 || true; done; sleep 1; fi
+    P=$(powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 4557 -State Listen -EA SilentlyContinue | ForEach-Object OwningProcess" | tr -d '\r' | sort -u)
+    if [ -n "$P" ]; then for p in $P; do powershell -NoProfile -Command "Stop-Process -Id $p -Force -EA SilentlyContinue"; done; sleep 1; fi
   fi
 }
 case "$1" in
