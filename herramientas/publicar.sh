@@ -5,6 +5,11 @@
 set -e
 cd "$(dirname "$0")/.."
 [ -f herramientas/.env ] && . herramientas/.env
+# En Windows (Git Bash): npm lanza los scripts con cmd, que no entiende «VAR=1 npm …», y MSYS
+# convertiría VITE_BASE=/ en una ruta de Windows. Igual que en app.sh.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
+  export npm_config_script_shell="$(cygpath -w "$(command -v bash)")" MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL='*' ;;
+esac
 npm run build 2>&1 | grep -iE 'error|✓ built'
 if [ "$1" != "--comprobar" ]; then
   [ -n "$1" ] || { echo "falta el mensaje"; exit 1; }

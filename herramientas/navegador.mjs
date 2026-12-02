@@ -1,6 +1,6 @@
 // Chrome sin ventana para probar la app de ejemplo y hacer capturas (sin dependencias).
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 import { mkdirSync } from 'node:fs';
 import os from 'node:os';
@@ -19,9 +19,17 @@ export async function entrar(quien = 'admin') {
   return (await r.json()).token;
 }
 
+/** Chrome: mac, Windows o lo que diga CHROME. */
+const chromeBin = () => process.env.CHROME ?? [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  `${os.homedir()}/AppData/Local/Google/Chrome/Application/chrome.exe`,
+].find((p) => existsSync(p)) ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
 export async function browser({ width = 1280, height = 860, scale = 1.5, mobile = false } = {}) {
   const port = 9400 + Math.floor(Math.random() * 400);
-  const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(os.tmpdir(), `cap-${port}`)}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromeBin(), ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(os.tmpdir(), `cap-${port}`)}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let targets;
   for (let i = 0; i < 60; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(200); } }
   const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);

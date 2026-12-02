@@ -102,6 +102,9 @@ export function Agenda() {
   const remindable = view === 'list' && from === tomorrow && to === tomorrow
     ? (list ?? []).filter((a) => a.status === 'CONFIRMED' && a.attendance !== 'NO').length : 0;
 
+  // «Nueva cita» empieza en el día seleccionado del mes, si en él se puede reservar.
+  const newApptDay = view === 'month' && selectedDay >= localISODate() && selectedDay <= localISODate(new Date(), config?.bookingHorizonDays ?? 365) ? selectedDay : undefined;
+
   const step = (dir: 1 | -1) => setAnchor(view === 'week' ? addDays(anchor, 7 * dir) : addMonths(anchor, dir));
   const goToday = () => { setAnchor(localISODate()); setSelectedDay(localISODate()); };
   const title = view === 'week' ? weekLabel(startOfWeek(anchor)) : monthLabel(anchor);
@@ -192,7 +195,7 @@ export function Agenda() {
           <AppointmentCard a={modal.appt!} act={act} />
         </Modal>
       )}
-      {modal?.kind === 'new' && <NewAppointmentModal onClose={() => setModal(null)} onDone={done} />}
+      {modal?.kind === 'new' && <NewAppointmentModal initialDate={newApptDay} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'move' && <MoveModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'cancel' && <CancelModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'refund' && <OnlineRefundModal appt={modal.appt!} onClose={() => setModal(null)} onDone={done} />}
@@ -429,7 +432,7 @@ export function CashModal({ appt, onClose, onDone }: { appt: Appointment; onClos
   );
 }
 
-export function NewAppointmentModal({ onClose, onDone, initialStart = null }: { onClose: () => void; onDone: (m: string) => void; initialStart?: string | null }) {
+export function NewAppointmentModal({ onClose, onDone, initialStart = null, initialDate }: { onClose: () => void; onDone: (m: string) => void; initialStart?: string | null; initialDate?: string }) {
   const { config } = useSession();
   const [q, setQ] = useState('');
   const [users, setUsers] = useState<User[]>([]);
@@ -478,7 +481,7 @@ export function NewAppointmentModal({ onClose, onDone, initialStart = null }: { 
               {config?.services.map((s) => <option key={s.id} value={s.id}>{s.name} — {money(s.priceCents)}</option>)}
             </select>
           </label>
-          <SlotPicker admin value={start} onPick={setStart} initialDate={initialStart ? isoToLocalDate(initialStart) : undefined} />
+          <SlotPicker admin value={start} onPick={setStart} initialDate={initialStart ? isoToLocalDate(initialStart) : initialDate} />
           {start && (
             <label className="check"><input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} /> Repetir periódicamente</label>
           )}
