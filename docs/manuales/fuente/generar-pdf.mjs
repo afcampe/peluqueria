@@ -1,13 +1,19 @@
 // Genera los PDF de los manuales a partir de los HTML de esta carpeta con Chrome (sin dependencias).
 // Uso: node docs/manuales/fuente/generar-pdf.mjs
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// Chrome: mac, Windows o lo que diga CHROME.
+const CHROME = process.env.CHROME ?? [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  `${os.homedir()}/AppData/Local/Google/Chrome/Application/chrome.exe`,
+].find((p) => existsSync(p)) ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const manuals = [
   ['manual-cliente.html', 'Manual-cliente-Peluqueria-Armando.pdf', 'Manual del cliente'],
   ['manual-administrador.html', 'Manual-administrador-Peluqueria-Armando.pdf', 'Manual del administrador'],
