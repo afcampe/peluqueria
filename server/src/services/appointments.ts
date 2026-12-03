@@ -210,17 +210,34 @@ export async function createAppointment(
   return appointment;
 }
 
-/** Email de confirmación, con el .ics adjunto para añadir la cita al calendario del cliente. */
+/** El .ics de la cita como adjunto. Si fallara, el email se manda igual: lo importante es el aviso. */
+async function icsAttachment(id: string) {
+  const cal = await appointmentCalendar(id).catch((e) => { console.error('[calendario] no se pudo adjuntar el .ics', e); return null; });
+  return cal ? [{ filename: cal.filename, content: cal.ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : [];
+}
+
+/** Email de confirmación, con el .ics para añadir la cita al calendario del cliente. */
 async function notifyConfirmed(a: { id: string; startAt: Date; client: { email: string | null; name: string }; service: { name: string }; paymentMethod: string }, settings: Settings) {
   if (!a.client.email) return;
   const pago = a.paymentMethod === 'cash' ? 'Pagarás en el local.' : 'El pago se ha realizado correctamente.';
-  // Si el archivo fallara, el email se manda igual: lo importante es la confirmación.
-  const cal = await appointmentCalendar(a.id).catch((e) => { console.error('[calendario] no se pudo adjuntar el .ics', e); return null; });
+  const adj = await icsAttachment(a.id);
   sendEmailSafe(
     a.client.email,
     'Cita reservada',
-    `Hola ${a.client.name},\n\nTu cita de ${a.service.name} es el ${fmt(a.startAt, settings.timezone)}.\n${pago}\n\nPuedes modificarla o cancelarla desde la app hasta ${settings.clientCancelMinNoticeMinutes} minutos antes.${cal ? '\n\nTe adjuntamos el archivo para añadirla a tu calendario.' : ''}`,
-    cal ? [{ filename: cal.filename, content: cal.ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : [],
+    `Hola ${a.client.name},\n\nTu cita de ${a.service.name} es el ${fmt(a.startAt, settings.timezone)}.\n${pago}\n\nPuedes modificarla o cancelarla desde la app hasta ${settings.clientCancelMinNoticeMinutes} minutos antes.${adj.length ? '\n\nTe adjuntamos el archivo para añadirla a tu calendario.' : ''}`,
+    adj,
+  );
+}
+
+/** Email de cambio de hora, con el .ics actualizado (mismo UID: el calendario mueve la cita). */
+async function notifyRescheduled(a: { id: string; startAt: Date; client: { email: string | null; name: string } }, settings: Settings) {
+  if (!a.client.email) return;
+  const adj = await icsAttachment(a.id);
+  sendEmailSafe(
+    a.client.email,
+    'Cita modificada',
+    `Hola ${a.client.name},\n\nTu cita se ha cambiado al ${fmt(a.startAt, settings.timezone)}.${adj.length ? '\n\nTe adjuntamos el archivo actualizado para tu calendario: al abrirlo se moverá la cita que ya tenías.' : ''}`,
+    adj,
   );
 }
 
@@ -259,8 +276,8 @@ export async function rescheduleAppointment(actor: Actor, id: string, input: { s
     });
   }, { isolationLevel: 'Serializable' });
 
-  if (updated.status === 'CONFIRMED')
-    sendEmailSafe(updated.client.email, 'Cita modificada', `Hola ${updated.client.name},\n\nTu cita se ha cambiado al ${fmt(updated.startAt, settings.timezone)}.`);
+  // El .ics adjunto lleva el mismo UID con un SEQUENCE mayor: el calendario mueve la cita, no la duplica.
+  if (updated.status === 'CONFIRMED') void notifyRescheduled(updated, settings);
   return updated;
 }
 

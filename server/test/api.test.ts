@@ -1447,6 +1447,19 @@ describe('añadir la cita al calendario', () => {
     expect(mail, 'no llegó el email de confirmación con adjunto').toBeTruthy();
     expect(mail!.attachments[0]).toContain('BEGIN:VCALENDAR');
     expect(mail!.attachments[0]).toContain(`UID:cita-${r.body.id}@`);
+
+    // Al cambiar la hora se manda el archivo actualizado, con el mismo UID (el calendario mueve la cita).
+    simulados.length = 0;
+    const nuevo = await slotIn(79);
+    expect((await call('PATCH', `/api/appointments/${r.body.id}`, { startAt: nuevo }, clientToken)).status).toBe(200);
+    let cambio;
+    for (let i = 0; i < 40 && !cambio; i++) {
+      cambio = simulados.find((m) => m.subject === 'Cita modificada' && m.attachments.length);
+      if (!cambio) await new Promise((res) => setTimeout(res, 50));
+    }
+    expect(cambio, 'no llegó el email de cambio de hora con adjunto').toBeTruthy();
+    expect(cambio!.attachments[0]).toContain(`UID:cita-${r.body.id}@`);
+    expect(cambio!.attachments[0]).toContain(`DTSTART:${new Date(nuevo).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`);
   });
 
   it('las citas terminadas y las que no se presentó no se añaden al calendario', async () => {
