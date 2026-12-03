@@ -40,12 +40,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-/** Descarga un recurso protegido (con el token) como blob, p. ej. una imagen. */
-async function blob(path: string): Promise<Blob> {
+/** Descarga un recurso protegido (con el token) como blob, p. ej. una imagen o una copia de seguridad. */
+async function blob(path: string, body?: unknown): Promise<Blob> {
   const token = tokenStore.get();
   let res: Response;
   try {
-    res = await fetch(`${BASE}/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await fetch(`${BASE}/api${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError(0, 'No hay conexión con el servidor');
   }
@@ -56,8 +60,20 @@ async function blob(path: string): Promise<Blob> {
   return res.blob();
 }
 
+/** Descarga un recurso protegido y lo guarda con el nombre indicado. */
+async function download(path: string, filename: string, body?: unknown) {
+  const b = await blob(path, body);
+  const url = URL.createObjectURL(b);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   blob,
+  download,
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
   put: <T>(p: string, b: unknown) => request<T>('PUT', p, b),

@@ -13,6 +13,7 @@ import { AdminLayout } from './pages/admin/AdminLayout';
 import { Agenda } from './pages/admin/Agenda';
 import { Incidents } from './pages/admin/Incidents';
 import { ImportList, ImportReview } from './pages/admin/Import';
+import { Backups } from './pages/admin/Backups';
 import { Closures } from './pages/admin/Closures';
 import { CookieConsents } from './pages/admin/Cookies';
 import { Dashboard } from './pages/admin/Dashboard';
@@ -63,6 +64,7 @@ export function App() {
             <Route path="avisos" element={<Messages />} />
             <Route path="whatsapp" element={<WhatsApp />} />
             <Route path="cookies" element={<CookieConsents />} />
+            <Route path="copias" element={<Backups />} />
             <Route path="configuracion" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

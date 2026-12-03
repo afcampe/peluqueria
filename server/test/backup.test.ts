@@ -214,6 +214,102 @@ describe('configuración', () => {
   });
 });
 
+describe('copia al almacenamiento, de principio a fin', () => {
+  /** Almacenamiento compatible con S3 de mentira, en memoria, para probar el camino completo. */
+  const fakeS3 = async () => {
+    const objetos = new Map<string, Buffer>();
+    const firmadas: string[] = [];
+    const { createServer } = await import('node:http');
+    const server = createServer(async (req, res) => {
+      firmadas.push(String(req.headers.authorization || ''));
+      const url = new URL(req.url!, 'http://x');
+      const key = decodeURIComponent(url.pathname.replace(/^\/copias\/?/, ''));
+      const cuerpo: Buffer[] = [];
+      for await (const c of req) cuerpo.push(c as Buffer);
+      if (req.method === 'PUT') { objetos.set(key, Buffer.concat(cuerpo)); res.setHeader('etag', '"abc"'); return void res.end(); }
+      if (req.method === 'DELETE') { objetos.delete(key); return void res.end(); }
+      if (req.method === 'GET' && url.searchParams.get('list-type') === '2') {
+        const prefix = url.searchParams.get('prefix') ?? '';
+        const items = [...objetos.entries()].filter(([k]) => k.startsWith(prefix));
+        res.setHeader('content-type', 'application/xml');
+        return void res.end(`<ListBucketResult><IsTruncated>false</IsTruncated>${items.map(([k, v]) =>
+          `<Contents><Key>${k}</Key><Size>${v.length}</Size><LastModified>${new Date().toISOString()}</LastModified></Contents>`).join('')}</ListBucketResult>`);
+      }
+      if (req.method === 'GET') {
+        const dato = objetos.get(key);
+        if (!dato) { res.statusCode = 404; return void res.end('<Error><Code>NoSuchKey</Code></Error>'); }
+        return void res.end(dato);
+      }
+      res.statusCode = 400;
+      res.end();
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    return { objetos, firmadas, port, close: () => new Promise<void>((r) => { server.close(() => r()); }) };
+  };
+
+  it('sube la copia, la lista, la descarga y aplica la retención', async () => {
+    const s3 = await fakeS3();
+    const { runS3Backup, listS3Backups, applyRetention, s3Client, backupStatus } = await import('../src/services/backup/index.js');
+    const { buildBackupConfig } = await import('../src/services/backup/settings.js');
+    const cfg = buildBackupConfig(
+      { endpoint: `http://127.0.0.1:${s3.port}`, bucket: 'copias', prefix: 'peluqueria/', accessKey: 'AK', secretKeyEnc: null, forcePathStyle: true, enabled: true } as never,
+      { env: { BACKUP_S3_SECRET_KEY: 'SK' } as NodeJS.ProcessEnv, secret: 'x' },
+    );
+    try {
+      const run = await runS3Backup({ trigger: 'manual', cfg });
+      expect(run.status).toBe('ok');
+      expect(run.totalRows).toBeGreaterThan(0);
+      // Se ha subido con el nombre esperado y va firmado
+      const subidas = [...s3.objetos.keys()];
+      expect(subidas).toHaveLength(1);
+      expect(subidas[0]).toMatch(/^peluqueria\/peluqueria-\d{8}T\d{6}Z\.peluqueria-backup$/);
+      expect(s3.firmadas.every((a) => a.startsWith('AWS4-HMAC-SHA256 Credential=AK/'))).toBe(true);
+
+      // El contenido subido es la copia de verdad
+      const { summary } = await readBackup(await leer(s3.objetos.get(subidas[0])!));
+      expect(summary.total).toBe(run.totalRows);
+
+      // Listado y descarga
+      const lista = await listS3Backups({ cfg });
+      expect(lista).toHaveLength(1);
+      expect(lista[0].encrypted).toBe(false);
+      const { stream } = await s3Client(cfg).getObject(lista[0].key);
+      const trozos: Buffer[] = [];
+      for await (const c of stream) trozos.push(c as Buffer);
+      expect(Buffer.concat(trozos).length).toBe(run.sizeBytes);
+
+      // El historial lo refleja
+      const estado = await backupStatus({ cfg });
+      expect(estado.state).toBe('ok');
+
+      // Retención: con copias viejas de sobra, se borran las que no toca guardar
+      for (const d of ['20260101T040000Z', '20260102T040000Z', '20260103T040000Z']) s3.objetos.set(`peluqueria/peluqueria-${d}.peluqueria-backup`, Buffer.from('vieja'));
+      const borradas = await applyRetention({ cfg: { ...cfg, keep: { daily: 1, weekly: 0, monthly: 0 } } });
+      expect(borradas.length).toBe(3); // se queda solo la de hoy
+      expect([...s3.objetos.keys()]).toEqual(subidas);
+    } finally {
+      await s3.close();
+    }
+  });
+
+  it('si el almacenamiento falla, la copia queda marcada con error y avisa por correo', async () => {
+    const { runS3Backup, listRuns } = await import('../src/services/backup/index.js');
+    const { buildBackupConfig } = await import('../src/services/backup/settings.js');
+    const { simulados } = await import('../src/notifications/email.js');
+    simulados.length = 0;
+    const cfg = buildBackupConfig(
+      { endpoint: 'http://127.0.0.1:9', bucket: 'copias', prefix: 'peluqueria/', accessKey: 'AK', forcePathStyle: true, alertEmail: 'jefe@peluqueria.test' } as never,
+      { env: { BACKUP_S3_SECRET_KEY: 'SK' } as NodeJS.ProcessEnv, secret: 'x' },
+    );
+    await expect(runS3Backup({ trigger: 'programada', cfg })).rejects.toThrow();
+    const ultima = (await listRuns(1))[0];
+    expect(ultima.status).toBe('error');
+    expect(ultima.error).toBeTruthy();
+    expect(simulados.some((m) => m.to === 'jefe@peluqueria.test' && /ERROR/i.test(m.subject))).toBe(true);
+  }, 30_000);
+});
+
 describe('almacenamiento S3', () => {
   it('firma como AWS SigV4', () => {
     // Ejemplo de la documentación de AWS (GET con un parámetro), para comprobar la firma paso a paso.

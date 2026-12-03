@@ -10,6 +10,7 @@ const links = [
   ['/admin/avisos', 'Avisos email'],
   ['/admin/whatsapp', 'WhatsApp'],
   ['/admin/cookies', 'Cookies'],
+  ['/admin/copias', 'Copias'],
   ['/admin/configuracion', 'Configuración'],
 ];
 

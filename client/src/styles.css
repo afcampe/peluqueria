@@ -888,3 +888,18 @@ body.has-pnotice { padding-bottom: 9rem; }
   .pa-pnotice-actions .btn, .pa-pnotice-actions .link { flex: 1 1 auto; text-align: center; }
   body.has-pnotice { padding-bottom: 22rem; }
 }
+
+/* ---- Copias de seguridad ---- */
+.backup-state { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; border-left: 3px solid var(--border); }
+.backup-state h2 { margin: .1rem 0 .4rem; font-size: 1.4rem; }
+.backup-state.st-ok { border-left-color: #066322; }
+.backup-state.st-stale, .backup-state.st-error { border-left-color: var(--danger); }
+.backup-state.st-none { border-left-color: var(--muted); }
+.backup-days { list-style: none; padding: 0; margin: .5rem 0 0; }
+.backup-days > li { padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.backup-days > li:last-child { border-bottom: 0; }
+.backup-days ul { list-style: none; padding: 0; margin: .2rem 0 0 1rem; font-size: .85rem; }
+.backup-key { display: block; margin-top: .4rem; padding: .5rem .6rem; background: var(--surface-2); border-radius: 4px; font-size: .8rem; overflow-wrap: anywhere; }
+/* .grid-2 ya está arriba; aquí solo la de tres columnas de la retención */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem 1rem; }
+@media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }

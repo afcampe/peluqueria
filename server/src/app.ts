@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { attendanceRouter, whatsappWebhook } from './routes/attendance.js';
 import { authRouter } from './routes/auth.js';
+import { backupsRouter } from './routes/backups.js';
 import { adminCookiesRouter, cookiesRouter } from './routes/cookies.js';
 import { publicRouter } from './routes/public.js';
 import { ticketsRouter } from './routes/tickets.js';
@@ -41,6 +42,7 @@ export function createApp() {
   app.use('/api/appointments', appointmentsRouter);
   app.use('/api/tickets', ticketsRouter);
   app.use('/api/admin/privacidad', adminCookiesRouter);
+  app.use('/api/admin/copias', backupsRouter);
   app.use('/api/admin', adminRouter);
 
   serveClient(app);
