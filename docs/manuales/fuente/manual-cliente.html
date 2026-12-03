@@ -42,7 +42,7 @@
     <li><a href="#periodicas">Citas periódicas</a>
       <ol><li>Cada cuánto</li><li>Hasta cuándo</li><li>Revisar las fechas</li></ol></li>
     <li><a href="#miscitas">Mis citas</a>
-      <ol><li>Próximas citas</li><li>Cambiar la hora</li><li>Cancelar</li><li>Cancelar una cita pagada</li><li>Cancelar una serie</li><li>Historial</li></ol></li>
+      <ol><li>Próximas citas</li><li>Añadir al calendario</li><li>Cambiar la hora</li><li>Cancelar</li><li>Cancelar una cita pagada</li><li>Cancelar una serie</li><li>Historial</li></ol></li>
     <li><a href="#tickets">Tickets de compra</a></li>
     <li><a href="#perfil">Mi perfil</a>
       <ol><li>Datos y foto</li><li>Contraseña</li><li>Recordatorios de tus citas</li><li>Novedades</li><li>Tema claro u oscuro</li></ol></li>
@@ -145,7 +145,7 @@
   <h3>Tus próximas citas</h3>
   <p>Debajo de los servicios ves las citas que ya tienes, para no reservar dos veces sin querer. Solo salen las de hoy que no han terminado y las futuras. Si son más de cinco, pulsa <span class="ui">Ver las…</span> para verlas todas.</p>
   <figure><img src="capturas/c-reservar-citas.jpg" alt=""><figcaption><b>Figura 4.2</b> · Tus próximas citas en la pantalla de reservar</figcaption></figure>
-  <p>Pulsa <span class="btn-ref">Ver detalles</span> para ver la hora de fin, el estado, el pago, tus comentarios, la dirección y el teléfono, y los tickets si los tiene. Desde ahí, <span class="btn-ref dark">Cambiar o cancelar</span> te lleva a Mis citas.</p>
+  <p>Pulsa <span class="btn-ref">Ver detalles</span> para ver la hora de fin, el estado, el pago, tus comentarios, la dirección y el teléfono, y los tickets si los tiene. Ahí también está <span class="btn-ref">Añadir al calendario</span> (véase el apartado «Añadir la cita a tu calendario»). Desde ahí, <span class="btn-ref dark">Cambiar o cancelar</span> te lleva a Mis citas.</p>
   <figure class="sm"><img src="capturas/c-modal-detalles.jpg" alt=""><figcaption><b>Figura 4.3</b> · Detalles de una cita</figcaption></figure>
 
   <h3>Paso 2 · Elige el día y la hora</h3>
@@ -237,6 +237,25 @@
   </table>
   <div class="warn"><p><strong>Plazo de 1 hora.</strong> Puedes cambiar o anular tus citas hasta <strong>1 hora antes</strong> de su comienzo. Con menos tiempo, la app muestra el teléfono de la peluquería para que llames. La peluquería sí puede hacer cambios en cualquier momento.</p></div>
 
+  <h3>Añadir la cita a tu calendario</h3>
+  <p>Para no olvidarte, puedes guardar la cita en el calendario que uses a diario (el del móvil, el del ordenador o el del trabajo). Tanto en <strong>Tu próxima cita</strong> como en cada una de las demás citas verás el botón <span class="btn-ref">Añadir al calendario</span>. También está en la ventana de <span class="ui">Ver detalles</span> de la pantalla de reservar.</p>
+  <p>Al pulsarlo se despliegan cuatro opciones:</p>
+  <figure><img src="capturas/c-calendario-menu.jpg" alt=""><figcaption><b>Figura 6.2</b> · El botón «Añadir al calendario» con sus cuatro opciones</figcaption></figure>
+  <table>
+    <thead><tr><th>Opción</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">Google Calendar</span></td><td>Abre Google Calendar con la cita ya rellenada. Solo tienes que guardarla.</td></tr>
+      <tr><td><span class="ui">Outlook.com</span></td><td>Igual, para una cuenta personal de Outlook o Hotmail.</td></tr>
+      <tr><td><span class="ui">Outlook de trabajo (Microsoft 365)</span></td><td>Igual, para el correo de empresa o del trabajo.</td></tr>
+      <tr><td><span class="ui">Apple Calendar u otros (.ics)</span></td><td>Descarga un archivo que sirve para el Calendario de Apple (iPhone, iPad y Mac), el Outlook del ordenador y cualquier otro calendario. Ábrelo y confirma que quieres añadir el evento.</td></tr>
+    </tbody>
+  </table>
+  <p>El evento se crea con el servicio, el nombre de la peluquería, la dirección y el teléfono, y lleva un <strong>aviso 2 horas antes</strong> para que te suene el recordatorio con tiempo.</p>
+  <div class="note"><p><strong>Solo en las citas que siguen en pie.</strong> El botón aparece únicamente en las citas que todavía no han pasado. No lo verás en el historial ni en las citas canceladas, marcadas como «no vino» o pendientes de pago.</p></div>
+
+  <p><strong>Desde los emails.</strong> No hace falta entrar en la app: el email de <strong>«Cita reservada»</strong> que recibes al reservar ya trae ese mismo archivo adjunto. Ábrelo desde el correo y la cita se añade a tu calendario.</p>
+  <p>Si luego cambias la hora, el email de <strong>«Cita modificada»</strong> trae el archivo actualizado: al abrirlo se <strong>mueve</strong> la cita que ya tenías en el calendario, en vez de crear otra.</p>
+
   <h3>Confirmar tu asistencia</h3>
   <p>Al reservar, tu cita queda <strong>Reservada</strong>. Antes del día, la peluquería puede pedirte que confirmes si vienes:</p>
   <ul>
@@ -244,7 +263,7 @@
     <li><strong>Por WhatsApp:</strong> si el recordatorio trae los botones Sí y No, pulsa uno.</li>
     <li><strong>Por teléfono:</strong> llama y la peluquería lo apunta.</li>
   </ul>
-  <figure class="sm"><img src="capturas/c-asistencia.jpg" alt=""><figcaption><b>Figura 6.2</b> · Página para confirmar la asistencia</figcaption></figure>
+  <figure class="sm"><img src="capturas/c-asistencia.jpg" alt=""><figcaption><b>Figura 6.3</b> · Página para confirmar la asistencia</figcaption></figure>
   <p>Puedes cambiar tu respuesta hasta que empiece la cita. Si cambias la hora, tendrás que confirmar de nuevo.</p>
   <div class="note"><p><strong>Decir que no puedes ir no cancela la cita.</strong> Cancélala o cámbiala en Mis citas, o espera a que la peluquería te contacte.</p></div>
 
@@ -255,14 +274,14 @@
     <li>Pulsa el botón inferior, que indica la nueva fecha (por ejemplo, <span class="btn-ref dark">Cambiar al lunes, 23…</span>).</li>
   </ol>
   <p>El pago se mantiene: si la cita estaba pagada, sigue pagada. Recibirás un email con la nueva hora.</p>
-  <figure class="sm"><img src="capturas/c-modal-cambiar.jpg" alt=""><figcaption><b>Figura 6.3</b> · Cambiar la hora de una cita</figcaption></figure>
+  <figure class="sm"><img src="capturas/c-modal-cambiar.jpg" alt=""><figcaption><b>Figura 6.4</b> · Cambiar la hora de una cita</figcaption></figure>
 
   <h3>Cancelar una cita sin pagar</h3>
   <ol class="steps">
     <li>Pulsa <span class="btn-ref red">Cancelar</span> en la cita.</li>
     <li>Confirma con <span class="btn-ref red">Sí, cancelar cita</span>.</li>
   </ol>
-  <figure class="sm"><img src="capturas/c-modal-cancelar.jpg" alt=""><figcaption><b>Figura 6.4</b> · Confirmación para cancelar</figcaption></figure>
+  <figure class="sm"><img src="capturas/c-modal-cancelar.jpg" alt=""><figcaption><b>Figura 6.5</b> · Confirmación para cancelar</figcaption></figure>
 
   <h3>Cancelar una cita pagada con PayPal</h3>
   <p>Se cancela igual que las demás y el dinero se te devuelve automáticamente.</p>
@@ -272,7 +291,7 @@
     <li>Pulsa <span class="btn-ref red">Sí, cancelar y devolver el dinero</span>.</li>
   </ol>
   <p>El dinero vuelve a la misma cuenta de PayPal o tarjeta con la que pagaste. Puede tardar unos días en aparecer, según tu banco. Recibirás un <strong>ticket rectificativo</strong>, que encontrarás en el historial junto al ticket. Si la devolución fallara, la cita no se cancela y la app te lo dice.</p>
-  <figure class="sm"><img src="capturas/c-modal-reembolsar.jpg" alt=""><figcaption><b>Figura 6.5</b> · Cancelar una cita pagada con PayPal</figcaption></figure>
+  <figure class="sm"><img src="capturas/c-modal-reembolsar.jpg" alt=""><figcaption><b>Figura 6.6</b> · Cancelar una cita pagada con PayPal</figcaption></figure>
   <div class="note"><p><strong>¿Y si pagué en la peluquería?</strong> Si la cita ya se cobró en el local, no se puede cancelar desde la app, porque el dinero se devuelve en mano. Habla con la peluquería: te devolverán el importe y anularán la cita.</p></div>
 
   <h3>Cancelar una serie de citas periódicas</h3>
@@ -281,7 +300,7 @@
     <li>La ventana te dice cuántas citas se van a cancelar. Confirma con <span class="btn-ref red">Sí, cancelar todas</span>.</li>
   </ol>
   <p>Se anulan todas las citas próximas de la serie. Las que estuvieran pagadas online se reembolsan una a una. Las que falten menos de 1 hora, o que ya estén cobradas en el local, no se anulan y la app te lo indica.</p>
-  <figure class="sm"><img src="capturas/c-modal-serie.jpg" alt=""><figcaption><b>Figura 6.6</b> · Cancelar todas las citas de una serie</figcaption></figure>
+  <figure class="sm"><img src="capturas/c-modal-serie.jpg" alt=""><figcaption><b>Figura 6.7</b> · Cancelar todas las citas de una serie</figcaption></figure>
   <div class="tip"><p>¿Solo quieres saltarte una fecha de la serie? Cancela esa cita suelta con su propio botón y el resto de la serie se mantiene.</p></div>
 
   <h3>Historial</h3>
@@ -291,7 +310,7 @@
     <li>Pulsa un <strong>año</strong> para ver sus citas y, si quieres, un <strong>mes</strong>. <span class="ui">Últimas</span> vuelve al principio.</li>
     <li>Si hay muchas, <span class="ui">Ver más</span> las muestra de 10 en 10.</li>
   </ul>
-  <figure><img src="capturas/c-historial.jpg" alt=""><figcaption><b>Figura 6.7</b> · Historial de un mes</figcaption></figure>
+  <figure><img src="capturas/c-historial.jpg" alt=""><figcaption><b>Figura 6.8</b> · Historial de un mes</figcaption></figure>
 </section>
 
 <!-- ============================================================ 7 -->
