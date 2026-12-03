@@ -8,6 +8,7 @@ import {
   PROVIDERS, applyRetention, assertBackupKey, backupStatus, currentBackupConfig, encryptionEnabled,
   generateEncryptionKey, groupByDay, listRuns, listS3Backups, loadBackupConfig, parseS3Form, runS3Backup,
   s3Client, s3Configured, saveBackupSettings, streamDownload, testS3Connection,
+  backupError, discardStaged, readStagedInfo, restoreFile, saveStagedInfo, stageFromS3, stageStream, stagedPath, verifyFile,
 } from '../services/backup/index.js';
 import { createS3Client } from '../services/backup/s3.js';
 import { actor, h } from './util.js';
@@ -109,4 +110,64 @@ backupsRouter.post('/probar', h(async (req, res) => {
 backupsRouter.post('/clave', h(async (req, res) => {
   const key = await generateEncryptionKey({ userId: actor(req).id });
   res.json({ key, config: publicConfig() });
+}));
+
+// ---------------------------------------------------------------- Restauración
+// Subir el archivo va en su propio router (se monta antes del parser de JSON, como las fotos de la agenda).
+
+export const backupUploadRouter = Router();
+backupUploadRouter.use(requireAuth, requireAdmin);
+
+/** Recibe el archivo, lo guarda en una carpeta temporal y lo comprueba sin tocar la base de datos. */
+backupUploadRouter.post('/subir', h(async (req, res) => {
+  const { token, file, size } = await stageStream(req);
+  try {
+    const info = await verifyFile(file);
+    const name = decodeURIComponent(String(req.get('x-nombre') ?? 'copia')).slice(0, 120);
+    saveStagedInfo(token, { ...info, origin: 'subida', name, size });
+    res.json({ token, ...info, origin: 'subida', name, size });
+  } catch (e) {
+    discardStaged(token);
+    throw e;
+  }
+}));
+
+/** Prepara una copia del almacenamiento para restaurarla (la descarga y la comprueba). */
+backupsRouter.post('/preparar', h(async (req, res) => {
+  const { key } = z.object({ key: z.string() }).parse(req.body ?? {});
+  const cfg = currentBackupConfig();
+  const { token, file, size } = await stageFromS3(assertBackupKey(key, cfg), { cfg });
+  try {
+    const info = await verifyFile(file);
+    saveStagedInfo(token, { ...info, origin: 's3', name: key.slice(cfg.s3.prefix.length), objectKey: key, size });
+    res.json({ token, ...info, origin: 's3', objectKey: key });
+  } catch (e) {
+    discardStaged(token);
+    throw e;
+  }
+}));
+
+/** Lo que se va a restaurar, para la pantalla de confirmación. */
+backupsRouter.get('/restaurar/:token', h(async (req, res) => {
+  const info = readStagedInfo(req.params.token);
+  if (!info) return void res.status(404).json({ error: 'Esa copia ya no está preparada: vuelve a subirla.' });
+  res.json(info);
+}));
+
+backupsRouter.delete('/restaurar/:token', h(async (req, res) => {
+  discardStaged(req.params.token);
+  res.status(204).end();
+}));
+
+/** Restaura de verdad. Hay que repetir el nombre de la peluquería para confirmar. */
+backupsRouter.post('/restaurar/:token', h(async (req, res) => {
+  const { confirmacion } = z.object({ confirmacion: z.string() }).parse(req.body ?? {});
+  const file = stagedPath(req.params.token);
+  const info = readStagedInfo(req.params.token);
+  if (!file || !info) throw backupError('Esa copia ya no está preparada: vuelve a subirla.');
+  const s = await getSettings();
+  if (confirmacion.trim().toLowerCase() !== s.shopName.trim().toLowerCase()) throw backupError(`Para restaurar hay que escribir «${s.shopName}».`);
+  const r = await restoreFile(file, { origin: info.origin === 's3' ? 's3' : 'subida', objectKey: info.objectKey ?? null, userId: actor(req).id });
+  discardStaged(req.params.token);
+  res.json({ ok: true, ...r });
 }));

@@ -177,6 +177,13 @@ export function Backups() {
         )}
       </section>
 
+      <RestoreSection
+        copias={copias?.days.flatMap((d) => d.items) ?? []}
+        maxUploadMb={config.maxUploadMb}
+        onDone={(m) => { setFlash(m); load(); }}
+        onError={setError}
+      />
+
       {ajustes && <BackupSettingsModal config={config} providers={data.providers} onClose={() => setAjustes(false)} onSaved={(m) => { setAjustes(false); setFlash(m); load(); }} />}
     </div>
   );
@@ -306,6 +313,114 @@ function BackupSettingsModal({ config, providers, onClose, onSaved }: {
         <button type="button" className="btn" onClick={onClose}>Cancelar</button>
       </div>
       {config.updatedAt && <p className="muted small">Guardada por última vez el {dateTime(config.updatedAt)}.</p>}
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- Restaurar
+
+interface Preparada {
+  token: string; origin: string; name?: string; encrypted: boolean; size: number;
+  header: { createdAt: string; version: number }; summary: { total: number; tables: Record<string, number> }; preserved: string[];
+}
+
+/** Restaurar una copia: subir un archivo o elegir una guardada, comprobarla y confirmar. */
+function RestoreSection({ copias, maxUploadMb, onDone, onError }: {
+  copias: Copia[]; maxUploadMb: number; onDone: (msg: string) => void; onError: (msg: string) => void;
+}) {
+  const [lista, setLista] = useState(false);
+  const [prep, setPrep] = useState<Preparada | null>(null);
+  const [busy, setBusy] = useState('');
+
+  const subir = async (file: File) => {
+    setBusy('subir'); onError('');
+    try {
+      setPrep(await api.upload<Preparada>('/admin/copias/subir', file));
+    } catch (e) { onError(errMsg(e)); }
+    setBusy('');
+  };
+
+  const preparar = async (key: string) => {
+    setBusy(key); onError('');
+    try {
+      setPrep(await api.post<Preparada>('/admin/copias/preparar', { key }));
+      setLista(false);
+    } catch (e) { onError(errMsg(e)); }
+    setBusy('');
+  };
+
+  return (
+    <section className="card">
+      <h2>Restaurar</h2>
+      <p className="muted small">
+        Al restaurar, <strong>todo lo que hay ahora se borra</strong> y se sustituye por lo que trae la copia: citas, clientes,
+        tickets y configuración de la peluquería. La configuración de las copias de seguridad no se toca. Antes de hacer nada se
+        comprueba el archivo entero, y si algo falla la base se queda como está.
+      </p>
+      <div className="actions">
+        <label className="btn btn-sm">
+          {busy === 'subir' ? 'Comprobando…' : 'Subir un archivo'}
+          <input type="file" hidden accept=".peluqueria-backup,.enc,application/octet-stream"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) subir(f); }} />
+        </label>
+        {copias.length > 0 && <button className="btn btn-sm" onClick={() => setLista((v) => !v)}>Elegir una copia guardada</button>}
+        <span className="muted small">Máximo {maxUploadMb} MB</span>
+      </div>
+
+      {lista && (
+        <ul className="backup-days">
+          {copias.slice(0, 20).map((c) => (
+            <li key={c.key}>
+              <button type="button" className="link" disabled={!!busy} onClick={() => preparar(c.key)}>{c.name}</button>
+              <span className="muted small"> · {tamaño(c.size)}{c.encrypted ? ' · cifrada' : ''}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {prep && <RestoreConfirm prep={prep} onClose={() => { api.del(`/admin/copias/restaurar/${prep.token}`).catch(() => {}); setPrep(null); }}
+        onDone={(m) => { setPrep(null); onDone(m); }} onError={onError} />}
+    </section>
+  );
+}
+
+function RestoreConfirm({ prep, onClose, onDone, onError }: { prep: Preparada; onClose: () => void; onDone: (m: string) => void; onError: (m: string) => void }) {
+  const [texto, setTexto] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const tablas = Object.entries(prep.summary.tables).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+
+  const restaurar = async () => {
+    setBusy(true); setError(null);
+    try {
+      const r = await api.post<{ restored: Record<string, number> }>(`/admin/copias/restaurar/${prep.token}`, { confirmacion: texto });
+      onDone(`Copia restaurada: ${Object.values(r.restored).reduce((a, b) => a + b, 0)} registros.`);
+    } catch (e) { setError(e); setBusy(false); onError(''); }
+  };
+
+  return (
+    <Modal title="Restaurar esta copia" onClose={onClose}>
+      <ul className="legal-list">
+        <li><strong>Archivo:</strong> {prep.name ?? '(subido)'} · {tamaño(prep.size)}{prep.encrypted ? ' · cifrada' : ''}</li>
+        <li><strong>Hecha el:</strong> {dateTime(prep.header.createdAt)}</li>
+        <li><strong>Contenido:</strong> {prep.summary.total} registros en {tablas.length} tablas</li>
+      </ul>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th>Tabla</th><th>Registros</th></tr></thead>
+          <tbody>{tablas.map(([t, n]) => <tr key={t}><td>{t}</td><td>{n}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <Alert kind="info">La configuración de las copias de seguridad ({prep.preserved.join(', ')}) se conserva tal como está ahora.</Alert>
+      <p><strong>Esto borra todos los datos actuales.</strong> Si quieres conservarlos, descarga antes una copia.</p>
+      <label>Escribe el nombre de la peluquería para confirmar
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Peluquería Armando" />
+      </label>
+      <ErrorAlert error={error} />
+      <div className="actions">
+        <button className="btn btn-danger" disabled={busy || !texto.trim()} onClick={restaurar}>{busy ? 'Restaurando…' : 'Restaurar ahora'}</button>
+        <button className="btn" disabled={busy} onClick={onClose}>Cancelar</button>
+      </div>
     </Modal>
   );
 }

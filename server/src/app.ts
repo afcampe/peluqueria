@@ -10,7 +10,7 @@ import { adminRouter } from './routes/admin.js';
 import { appointmentsRouter } from './routes/appointments.js';
 import { attendanceRouter, whatsappWebhook } from './routes/attendance.js';
 import { authRouter } from './routes/auth.js';
-import { backupsRouter } from './routes/backups.js';
+import { backupsRouter, backupUploadRouter } from './routes/backups.js';
 import { adminCookiesRouter, cookiesRouter } from './routes/cookies.js';
 import { publicRouter } from './routes/public.js';
 import { ticketsRouter } from './routes/tickets.js';
@@ -21,6 +21,8 @@ export function createApp() {
   app.use(cors({ origin: (origin, cb) => cb(null, !origin || origin === 'null' || config.corsOrigins.includes(origin)) }));
   // Va antes del parser general porque admite fotos de varios MB.
   app.use('/api/admin/imports', importsRouter);
+  // La copia que se sube para restaurar llega como archivo entero, sin pasar por el parser de JSON.
+  app.use('/api/admin/copias', backupUploadRouter);
   // Meta firma el cuerpo tal cual: se lee sin interpretar.
   app.use('/api/webhooks/whatsapp', whatsappWebhook);
   app.use(express.json({ limit: '600kb' }) /* admite la foto de perfil */);

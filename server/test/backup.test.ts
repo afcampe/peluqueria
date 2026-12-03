@@ -124,6 +124,96 @@ describe('copia completa', () => {
   });
 });
 
+describe('restaurar', () => {
+  const tmp = async (buf: Buffer) => {
+    const { writeFileSync, mkdtempSync } = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'copia-')), 'copia.bin');
+    writeFileSync(file, buf);
+    return file;
+  };
+
+  it('deja la base exactamente como estaba, aunque se haya cambiado todo', async () => {
+    const { verifyFile, restoreFile } = await import('../src/services/backup/index.js');
+    const antes = {
+      usuarios: await prisma.user.findMany({ orderBy: { id: 'asc' }, omit: { avatar: false } }),
+      citas: await prisma.appointment.findMany({ orderBy: { id: 'asc' } }),
+      servicios: await prisma.service.findMany({ orderBy: { id: 'asc' } }),
+    };
+
+    // Copia sin cifrar, guardada en un archivo como lo haría la pantalla
+    const s = sink();
+    await exportToSink(s.w);
+    const file = await tmp(s.buffer());
+
+    // Se comprueba antes de tocar nada
+    const info = await verifyFile(file);
+    expect(info.encrypted).toBe(false);
+    expect(info.summary.total).toBeGreaterThan(0);
+    expect(info.preserved).toContain('BackupSettings');
+
+    // Se destroza la base: se borran citas, se cambia un nombre y se añade un cliente que no estaba
+    await prisma.appointment.deleteMany({});
+    await prisma.user.update({ where: { id: antes.usuarios[0].id }, data: { name: 'NOMBRE CAMBIADO' } });
+    const intruso = await prisma.user.create({ data: { name: 'No debería seguir aquí', email: 'intruso@test.es' } });
+    // Y se configuran las copias: esto NO se restaura
+    await prisma.backupSettings.upsert({ where: { id: 1 }, create: { id: 1, bucket: 'mi-bucket' }, update: { bucket: 'mi-bucket' } });
+
+    const r = await restoreFile(file, { origin: 'subida' });
+    expect(r.restored.User).toBe(antes.usuarios.length);
+    expect(r.restored.Appointment).toBe(antes.citas.length);
+
+    const despues = {
+      usuarios: await prisma.user.findMany({ orderBy: { id: 'asc' }, omit: { avatar: false } }),
+      citas: await prisma.appointment.findMany({ orderBy: { id: 'asc' } }),
+      servicios: await prisma.service.findMany({ orderBy: { id: 'asc' } }),
+    };
+    expect(despues.usuarios).toEqual(antes.usuarios); // incluida la foto
+    expect(despues.citas).toEqual(antes.citas);
+    expect(despues.servicios).toEqual(antes.servicios);
+    expect(despues.usuarios.find((u) => u.id === intruso.id)).toBeUndefined();
+    // La configuración de las copias de esta instalación se conserva
+    expect((await prisma.backupSettings.findUnique({ where: { id: 1 } }))?.bucket).toBe('mi-bucket');
+    // Y queda anotado en el historial
+    const { listRuns } = await import('../src/services/backup/index.js');
+    const ultima = (await listRuns(1))[0];
+    expect(ultima.kind).toBe('restauracion');
+    expect(ultima.status).toBe('ok');
+  });
+
+  it('restaura una copia cifrada y rechaza la que no se puede abrir o está dañada', async () => {
+    const { verifyFile, restoreFile } = await import('../src/services/backup/index.js');
+    const key = generateBackupKey();
+    const s = sink();
+    await exportToSink(s.w, { encrypt: true, key });
+    const file = await tmp(s.buffer());
+
+    expect((await verifyFile(file, { key })).encrypted).toBe(true);
+    await expect(verifyFile(file, { key: generateBackupKey() })).rejects.toThrow(/clave de cifrado/i);
+    await expect(verifyFile(file, { key: '' })).rejects.toThrow(/cifrada y no hay clave/i);
+
+    const antes = await prisma.appointment.count();
+    await prisma.appointment.deleteMany({});
+    await restoreFile(file, { origin: 'subida', key });
+    expect(await prisma.appointment.count()).toBe(antes);
+
+    // Un archivo que no es una copia nuestra
+    const basura = await tmp(zlib.gzipSync(Buffer.from('{"format":"otra-cosa"}\n')));
+    await expect(verifyFile(basura)).rejects.toThrow(/no es una copia/i);
+  });
+
+  it('si la copia está cortada no se toca la base', async () => {
+    const { restoreFile } = await import('../src/services/backup/index.js');
+    const lineas: string[] = [];
+    await exportBackup((l) => { lineas.push(l); });
+    const cortada = await tmp(zlib.gzipSync(Buffer.from(lineas.slice(0, -1).join(''))));
+    const antes = await prisma.appointment.count();
+    await expect(restoreFile(cortada, { origin: 'subida' })).rejects.toThrow(/incompleta/i);
+    expect(await prisma.appointment.count()).toBe(antes); // la transacción se deshace
+  });
+});
+
 describe('retención', () => {
   const dias = (n: number) => new Date(`2026-11-${String(n).padStart(2, '0')}T04:00:00Z`);
 

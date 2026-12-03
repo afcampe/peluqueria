@@ -128,6 +128,12 @@ export async function exportBackup(write: (line: string) => Promise<void> | void
   return { total, tables };
 }
 
+/**
+ * Tablas que NO se restauran: se conserva lo que haya en esta instalación. Si se restaurara la
+ * configuración de las copias de una instalación antigua, se perdería el acceso al almacenamiento.
+ */
+export const PRESERVED = ['BackupSettings', 'BackupRun'];
+
 export interface BackupHeader { format: string; version: number; createdAt: string; models: string[] }
 
 /**
@@ -183,4 +189,43 @@ export async function readBackup(
   const faltan = Object.entries(sum.tables).filter(([t, n]) => (counted[t] ?? 0) !== n);
   if (faltan.length) throw backupError(`La copia está incompleta: en ${faltan[0][0]} hay ${counted[faltan[0][0]] ?? 0} registros y deberían ser ${faltan[0][1]}.`);
   return { header: head, summary: sum, counted };
+}
+
+/**
+ * Restaura una copia: vacía las tablas y las vuelve a escribir con lo que trae el archivo.
+ * Todo ocurre dentro de una transacción: si algo falla, la base se queda como estaba.
+ * El archivo tiene que estar ya comprobado (verifyBackup) antes de llamar aquí.
+ */
+export async function restoreBackup(source: AsyncIterable<Buffer | string>, { db = appPrisma as Db, chunk = 500, timeout = 120_000 } = {}) {
+  const order = modelOrder();
+  const preserved = new Set(PRESERVED);
+  let resumen!: { header: BackupHeader; summary: BackupSummary; counted: Record<string, number> };
+
+  await (db as unknown as { $transaction: (fn: (tx: Db) => Promise<void>, o: object) => Promise<void> }).$transaction(async (tx) => {
+    // Se vacía en orden inverso al de dependencias: primero las que apuntan a otras.
+    for (const name of [...order].reverse()) {
+      if (preserved.has(name)) continue;
+      const delegate = (tx as unknown as Record<string, { deleteMany: (a?: unknown) => Promise<unknown> }>)[delegateName(name)];
+      if (delegate) await delegate.deleteMany({});
+    }
+    // Y se escribe en el orden del archivo, por lotes.
+    let actual = '';
+    let lote: Record<string, unknown>[] = [];
+    const volcar = async () => {
+      if (!actual || !lote.length) { lote = []; return; }
+      const delegate = (tx as unknown as Record<string, { createMany: (a: unknown) => Promise<unknown> }>)[delegateName(actual)];
+      if (delegate) await delegate.createMany({ data: lote });
+      lote = [];
+    };
+    resumen = await readBackup(source, async (model, row) => {
+      if (preserved.has(model)) return; // la configuración de las copias es la de esta instalación
+      if (model !== actual) { await volcar(); actual = model; }
+      lote.push(row);
+      if (lote.length >= chunk) await volcar();
+    });
+    await volcar();
+  }, { timeout, maxWait: 10_000 });
+
+  const restored = Object.fromEntries(Object.entries(resumen.counted).filter(([m]) => !preserved.has(m)));
+  return { header: resumen.header, summary: resumen.summary, restored, preserved: PRESERVED };
 }

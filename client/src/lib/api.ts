@@ -71,9 +71,28 @@ async function download(path: string, filename: string, body?: unknown) {
   URL.revokeObjectURL(url);
 }
 
+/** Sube un archivo tal cual (sin formulario), p. ej. una copia de seguridad para restaurar. */
+async function upload<T>(path: string, file: File): Promise<T> {
+  const token = tokenStore.get();
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/api${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'x-nombre': encodeURIComponent(file.name), ...(token && { Authorization: `Bearer ${token}` }) },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, 'No hay conexión con el servidor');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? 'Error inesperado', data.code);
+  return data as T;
+}
+
 export const api = {
   blob,
   download,
+  upload,
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
   put: <T>(p: string, b: unknown) => request<T>('PUT', p, b),

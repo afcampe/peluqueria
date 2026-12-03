@@ -1,16 +1,21 @@
 // Copias de seguridad: exportación (descarga o subida al almacenamiento), retención, historial, programación y avisos.
 // El formato está en format.ts, el cifrado en crypto.ts, el cliente S3 en s3.ts, la retención en retention.ts y la
 // configuración (guardada en la pantalla, con las variables BACKUP_* como respaldo) en settings.ts.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import { PassThrough, Transform, type Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { DateTime } from 'luxon';
 import { config } from '../../config.js';
 import { prisma } from '../../lib/db.js';
+import { HttpError } from '../../lib/errors.js';
 import { sendEmail } from '../../notifications/email.js';
 import { getSettings } from '../settings.js';
-import { createEncryptStream } from './crypto.js';
-import { backupError, exportBackup, EXTENSION, type BackupSummary } from './format.js';
+import { createDecryptStream, createEncryptStream, isEncrypted, MAGIC } from './crypto.js';
+import { backupError, exportBackup, readBackup, restoreBackup, EXTENSION, PRESERVED, type BackupSummary } from './format.js';
 import { planRetention } from './retention.js';
 import { createS3Client, type S3Client } from './s3.js';
 import { currentBackupConfig, loadBackupConfig, type BackupConfig } from './settings.js';
@@ -296,3 +301,115 @@ export async function runScheduledBackup(now = new Date()) {
 
 /** Al arrancar: lee la configuración guardada y deja lista la de uso. */
 export const initBackups = () => loadBackupConfig();
+
+// ---------------------------------------------------------------- Restauración
+
+const STAGE_DIR = path.join(os.tmpdir(), 'peluqueria-restaurar');
+const STAGE_TTL_MS = 2 * 3600_000;
+
+/** Carpeta temporal de los archivos subidos o descargados para restaurar (borra los de más de 2 h). */
+function stageDir() {
+  fs.mkdirSync(STAGE_DIR, { recursive: true, mode: 0o700 });
+  for (const f of fs.readdirSync(STAGE_DIR)) {
+    const p = path.join(STAGE_DIR, f);
+    try { if (Date.now() - fs.statSync(p).mtimeMs > STAGE_TTL_MS) fs.unlinkSync(p); } catch { /* ya no está */ }
+  }
+  return STAGE_DIR;
+}
+
+export function stagedPath(token: string) {
+  if (!/^[a-f0-9]{32}$/.test(String(token || ''))) return null;
+  const p = path.join(STAGE_DIR, `${token}.bin`);
+  return fs.existsSync(p) ? p : null;
+}
+
+export function discardStaged(token: string) {
+  const p = stagedPath(token);
+  if (p) try { fs.unlinkSync(p); } catch { /* ya borrado */ }
+  try { fs.unlinkSync(path.join(STAGE_DIR, `${token}.json`)); } catch { /* no había */ }
+}
+
+export function saveStagedInfo(token: string, info: unknown) {
+  fs.writeFileSync(path.join(STAGE_DIR, `${token}.json`), JSON.stringify(info), { mode: 0o600 });
+}
+
+export function readStagedInfo(token: string) {
+  if (!stagedPath(token)) return null;
+  try { return JSON.parse(fs.readFileSync(path.join(STAGE_DIR, `${token}.json`), 'utf8')); } catch { return null; }
+}
+
+/** Guarda un stream (subida o descarga del almacenamiento) en la carpeta temporal, con tope de tamaño. */
+export async function stageStream(stream: NodeJS.ReadableStream, { maxBytes = currentBackupConfig().maxUploadMb * 1024 * 1024 } = {}) {
+  const token = crypto.randomBytes(16).toString('hex');
+  const file = path.join(stageDir(), `${token}.bin`);
+  let size = 0;
+  const limit = new Transform({
+    transform(chunk, _enc, cb) {
+      size += chunk.length;
+      if (size > maxBytes) return cb(backupError(`El archivo supera el tamaño máximo permitido (${Math.round(maxBytes / 1048576)} MB).`));
+      return cb(null, chunk);
+    },
+  });
+  try {
+    await pipeline(stream, limit, fs.createWriteStream(file, { mode: 0o600 }));
+  } catch (err) {
+    try { fs.unlinkSync(file); } catch { /* nada */ }
+    throw err instanceof HttpError ? err : backupError(`No se ha podido recibir el archivo: ${(err as Error).message}`);
+  }
+  if (!size) { try { fs.unlinkSync(file); } catch { /* nada */ } throw backupError('El archivo está vacío.'); }
+  return { token, file, size };
+}
+
+/** Descarga una copia del almacenamiento a la carpeta temporal. */
+export async function stageFromS3(key: string, { cfg = currentBackupConfig(), s3 = s3Client(cfg) } = {}) {
+  const { stream } = await s3.getObject(assertBackupKey(key, cfg));
+  return stageStream(stream, { maxBytes: Number.MAX_SAFE_INTEGER });
+}
+
+/** ¿Está cifrado el archivo? Se mira la marca del principio. */
+export function fileIsEncrypted(file: string) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(MAGIC.length);
+    fs.readSync(fd, head, 0, head.length, 0);
+    return isEncrypted(head);
+  } finally { fs.closeSync(fd); }
+}
+
+/** Abre el archivo de una copia: lo descifra si hace falta y lo descomprime. */
+function openBackupFile(file: string, key = currentBackupConfig().encryptionKey) {
+  const cifrado = fileIsEncrypted(file);
+  if (cifrado && !key) throw backupError('La copia está cifrada y no hay clave de cifrado guardada: pégala en la configuración para poder abrirla.');
+  const salida = new PassThrough();
+  const pasos: NodeJS.ReadWriteStream[] = [...(cifrado ? [createDecryptStream(key)] : []), zlib.createGunzip()];
+  const done = pasos.length === 2
+    ? pipeline(fs.createReadStream(file), pasos[0], pasos[1], salida)
+    : pipeline(fs.createReadStream(file), pasos[0], salida);
+  return { stream: salida, done, encrypted: cifrado };
+}
+
+/** Comprueba una copia sin tocar nada y devuelve lo que trae. */
+export async function verifyFile(file: string, { key = currentBackupConfig().encryptionKey } = {}) {
+  const { stream, done, encrypted } = openBackupFile(file, key);
+  const [{ header, summary }] = await Promise.all([readBackup(stream), done]);
+  return { header, summary, encrypted, size: fs.statSync(file).size, preserved: PRESERVED };
+}
+
+/**
+ * Restaura una copia ya comprobada y lo anota en el historial.
+ * origen: subida (archivo del administrador) | s3 (copia guardada).
+ */
+export async function restoreFile(file: string, { origin = 'subida', objectKey = null as string | null, trigger = 'manual' as Trigger, userId = null as string | null, key = currentBackupConfig().encryptionKey } = {}) {
+  const size = fs.statSync(file).size;
+  const run = await startRun({ kind: 'restauracion', trigger, destination: origin, objectKey, userId });
+  try {
+    const { stream, done } = openBackupFile(file, key);
+    const [r] = await Promise.all([restoreBackup(stream), done]);
+    await loadBackupConfig(); // la configuración de las copias no se toca, pero se relee por si acaso
+    await finishRun(run.id, { status: 'ok', size, summary: { total: Object.values(r.restored).reduce((a, b) => a + b, 0), tables: r.restored } });
+    return r;
+  } catch (err) {
+    await finishRun(run.id, { status: 'error', size, error: (err as Error).message });
+    throw err;
+  }
+}
