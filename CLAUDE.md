@@ -17,7 +17,7 @@ Demo en Railway: cada push a `main` despliega solo. Responder siempre en **espa�
   Admin `admin@peluqueriaarmando.es`/`admin1234`; clientes `javier0@example.com`…/`cliente1234`. Javier tiene PayPal (ficticio), serie y efectivo.
 - `node herramientas/captura.mjs <ruta> <nombre> [--de javier0] [--el '.card'] [--movil] [--oscuro] [--entera] [--clic 'sel|texto']` → `.ejemplo/capturas/`. Para guiones más largos: `import { browser, entrar } from './navegador.mjs'` (go, click, type, ev, shot, close).
 - `herramientas/manual.sh captura|pdf`, `herramientas/publicar.sh "mensaje"` (compila, tests, commit, push y espera el despliegue) y `herramientas/subir-notion.sh`.
-- Las herramientas funcionan igual en **mac y en Windows** (Git Bash). En Windows: `app.sh` y `publicar.sh` paran el servidor con PowerShell y hacen que npm use bash (los scripts llevan `VAR=1 npm …`, que cmd no entiende); `manual.sh` delega en `manual.mjs`, que usa djpeg/cjpeg si están y Chrome si no (nada de python3, pdfinfo ni `stat -f`). Node 22 está instalado en `%LOCALAPPDATA%\Programs\nodejs22`.
+- Las herramientas funcionan igual en **mac y en Windows** (Git Bash). En Windows: `app.sh` y `publicar.sh` paran el servidor con PowerShell y hacen que npm use bash (los scripts llevan `VAR=1 npm …`, que cmd no entiende); `manual.sh` delega en `manual.mjs`, que usa djpeg/cjpeg si están y Chrome si no (nada de python3, pdfinfo ni `stat -f`). Node 22 está instalado en `%LOCALAPPDATA%\Programs\nodejs22`. En Git Bash, `captura.mjs` necesita `MSYS_NO_PATHCONV=1` o convertirá `/mis-citas` en una ruta de Windows.
 - Tests: `npm test`. Sin variables SMTP falsas en el entorno (4 tests de recordatorios fallan).
 
 ## Mapa

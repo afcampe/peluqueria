@@ -26,15 +26,28 @@ export function layout(title: string, text: string, actions: EmailAction[] = [])
   <p style="color:#888;font-size:12px;margin-top:32px">Recibes este email porque eres cliente de Peluquería Armando.</p></div>`;
 }
 
-export async function sendEmail(to: string, subject: string, text: string, actions: EmailAction[] = []) {
+/** Archivo adjunto (p. ej. el .ics de la cita). */
+export interface EmailAttachment { filename: string; content: string; contentType: string }
+
+/** Sin SMTP, lo que se habría enviado: para ver la demo por dentro y para los tests. */
+export const simulados: Array<{ to: string; subject: string; attachments: string[] }> = [];
+
+export async function sendEmail(to: string, subject: string, text: string, actions: EmailAction[] = [], attachments: EmailAttachment[] = []) {
   const plain = actions.length ? `${text}\n\n${actions.map((a) => `${a.label}: ${a.url}`).join('\n')}` : text;
-  const info = await transporter.sendMail({ from: config.smtp.from, to, subject, text: plain, html: layout(subject, text, actions) });
-  if (!emailConfigured()) console.log(`[email simulado] para=${to} asunto="${subject}"`);
+  const info = await transporter.sendMail({
+    from: config.smtp.from, to, subject, text: plain, html: layout(subject, text, actions),
+    ...(attachments.length && { attachments }),
+  });
+  if (!emailConfigured()) {
+    console.log(`[email simulado] para=${to} asunto="${subject}"${attachments.length ? ` adjuntos=${attachments.map((a) => a.filename).join(', ')}` : ''}`);
+    simulados.push({ to, subject, attachments: attachments.map((a) => a.content) });
+    if (simulados.length > 50) simulados.shift();
+  }
   return info;
 }
 
 /** Envío que nunca rompe el flujo principal (confirmaciones automáticas). */
-export function sendEmailSafe(to: string | null, subject: string, text: string) {
+export function sendEmailSafe(to: string | null, subject: string, text: string, attachments: EmailAttachment[] = []) {
   if (!to) return; // cliente sin email (ficha importada de la agenda en papel)
-  sendEmail(to, subject, text).catch((e) => console.error('[email] error enviando a', to, e.message));
+  sendEmail(to, subject, text, [], attachments).catch((e) => console.error('[email] error enviando a', to, e.message));
 }

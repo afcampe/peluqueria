@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AddToCalendar } from '../components/AddToCalendar';
 import { SlotPicker } from '../components/SlotPicker';
 import { Alert, Badge, Modal, Spinner, errMsg } from '../components/ui';
 import { api } from '../lib/api';
@@ -48,15 +49,20 @@ export function MyAppointments() {
   const shown = all ? rest : rest.slice(0, FIRST);
 
   /** Botones de una cita próxima, o por qué no se puede tocar. */
-  const actions = (a: Appointment) => !canClientChange(a.startAt, notice) ? (
-    <p className="muted small mc-note">Falta menos de {noticeText(notice)}. Para cambiarla o cancelarla, llama al {shopPhone}.</p>
-  ) : (
+  const actions = (a: Appointment) => (
     <>
-      <button className="btn btn-sm" onClick={() => setEditing(a)}>Cambiar hora</button>
-      {/* Pagada online: al cancelar se devuelve el dinero. Cobrada en el local: solo la peluquería. */}
-      {cashPayment(a)
-        ? <p className="muted small mc-note">Ya cobrada. Para cancelarla, llama al {shopPhone}.</p>
-        : <button className="btn btn-sm btn-danger" onClick={() => setCancelling(a)}>Cancelar</button>}
+      <AddToCalendar appt={a} />
+      {!canClientChange(a.startAt, notice) ? (
+        <p className="muted small mc-note">Falta menos de {noticeText(notice)}. Para cambiarla o cancelarla, llama al {shopPhone}.</p>
+      ) : (
+        <>
+          <button className="btn btn-sm" onClick={() => setEditing(a)}>Cambiar hora</button>
+          {/* Pagada online: al cancelar se devuelve el dinero. Cobrada en el local: solo la peluquería. */}
+          {cashPayment(a)
+            ? <p className="muted small mc-note">Ya cobrada. Para cancelarla, llama al {shopPhone}.</p>
+            : <button className="btn btn-sm btn-danger" onClick={() => setCancelling(a)}>Cancelar</button>}
+        </>
+      )}
     </>
   );
 

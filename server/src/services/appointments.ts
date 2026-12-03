@@ -4,6 +4,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/db.js';
 import { HttpError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { sendEmailSafe } from '../notifications/email.js';
+import { appointmentCalendar } from './calendar.js';
 import { getProvider } from '../payments/registry.js';
 import { centsToAmount } from '../payments/types.js';
 import { computeSlots, localDate, type Interval } from './availability.js';
@@ -205,16 +206,21 @@ export async function createAppointment(
     });
   }, { isolationLevel: 'Serializable' });
 
-  if (appointment.status === 'CONFIRMED' && opts.notify !== false) notifyConfirmed(appointment, settings);
+  if (appointment.status === 'CONFIRMED' && opts.notify !== false) void notifyConfirmed(appointment, settings);
   return appointment;
 }
 
-function notifyConfirmed(a: { startAt: Date; client: { email: string | null; name: string }; service: { name: string }; paymentMethod: string }, settings: Settings) {
+/** Email de confirmación, con el .ics adjunto para añadir la cita al calendario del cliente. */
+async function notifyConfirmed(a: { id: string; startAt: Date; client: { email: string | null; name: string }; service: { name: string }; paymentMethod: string }, settings: Settings) {
+  if (!a.client.email) return;
   const pago = a.paymentMethod === 'cash' ? 'Pagarás en el local.' : 'El pago se ha realizado correctamente.';
+  // Si el archivo fallara, el email se manda igual: lo importante es la confirmación.
+  const cal = await appointmentCalendar(a.id).catch((e) => { console.error('[calendario] no se pudo adjuntar el .ics', e); return null; });
   sendEmailSafe(
     a.client.email,
     'Cita reservada',
-    `Hola ${a.client.name},\n\nTu cita de ${a.service.name} es el ${fmt(a.startAt, settings.timezone)}.\n${pago}\n\nPuedes modificarla o cancelarla desde la app hasta ${settings.clientCancelMinNoticeMinutes} minutos antes.`,
+    `Hola ${a.client.name},\n\nTu cita de ${a.service.name} es el ${fmt(a.startAt, settings.timezone)}.\n${pago}\n\nPuedes modificarla o cancelarla desde la app hasta ${settings.clientCancelMinNoticeMinutes} minutos antes.${cal ? '\n\nTe adjuntamos el archivo para añadirla a tu calendario.' : ''}`,
+    cal ? [{ filename: cal.filename, content: cal.ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : [],
   );
 }
 
@@ -507,7 +513,7 @@ async function completeOrder(actor: Actor, orderId: string) {
   }
 
   const appointments = await prisma.appointment.findMany({ where: { id: { in: confirmed } }, include: withRelations, orderBy: { startAt: 'asc' } });
-  if (appointments.length === 1) notifyConfirmed(appointments[0], settings);
+  if (appointments.length === 1) void notifyConfirmed(appointments[0], settings);
   else if (appointments.length > 1) notifySeriesConfirmed(appointments, settings);
   return { appointments, lostCount: lost.length, lostRefundCents };
 }

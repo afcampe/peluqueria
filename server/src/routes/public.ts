@@ -5,6 +5,7 @@ import { enabledProviders } from '../payments/registry.js';
 import { availabilityForDate } from '../services/appointments.js';
 import { getSettings } from '../services/settings.js';
 import { ensureTicketFile, findTicketDoc, verifyTicketSig } from '../services/tickets.js';
+import { appointmentCalendar, verifyCalendarSig } from '../services/calendar.js';
 import { forbidden, notFound } from '../lib/errors.js';
 import { h } from './util.js';
 import { reminderChannels } from '../services/reminders.js';
@@ -60,4 +61,17 @@ publicRouter.get('/tickets/:id/pdf', h(async (req, res) => {
   const file = await ensureTicketFile(t);
   res.setHeader('Cache-Control', 'private, no-store');
   res.download(file, `${t.number.startsWith('R') ? 'rectificativo' : 'ticket'}-${t.number}.pdf`);
+}));
+
+// Archivo de calendario de una cita, con enlace firmado (campo calendarUrl de la cita).
+publicRouter.get('/citas/:id/calendario.ics', h(async (req, res) => {
+  const sig = typeof req.query.sig === 'string' ? req.query.sig : '';
+  if (!verifyCalendarSig(req.params.id, sig)) throw forbidden('El enlace del calendario no es válido');
+  const { ics, filename } = await appointmentCalendar(req.params.id);
+  res.set({
+    'Content-Type': 'text/calendar; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Cache-Control': 'private, no-store',
+  });
+  res.send(ics);
 }));

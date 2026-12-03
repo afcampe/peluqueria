@@ -5,6 +5,7 @@ import { canClientChange, dateLong, dateTime, methodLabel, money, noticeText, sh
 import { activePayment, cashPayment, ticketsOf } from '../lib/payment';
 import { useSession } from '../lib/session';
 import type { Appointment } from '../lib/types';
+import { AddToCalendar } from './AddToCalendar';
 import { IconRepeat } from './icons';
 import { TicketButtons } from './TicketButton';
 import { Alert, Badge, Modal, Spinner, errMsg } from './ui';
@@ -77,7 +78,12 @@ function Detail({ a, onClose }: { a: Appointment; onClose: () => void }) {
         {shop?.address && <><dt>Dirección</dt><dd>{shop.address}</dd></>}
         {shop?.phone && <><dt>Teléfono</dt><dd><a href={`tel:${shop.phone}`}>{shop.phone}</a></dd></>}
       </dl>
-      {tickets.length > 0 && <div className="actions mu-tickets"><TicketButtons tickets={tickets} /></div>}
+      {(tickets.length > 0 || a.calendarUrl !== null) && (
+        <div className="actions mu-tickets">
+          <AddToCalendar appt={a} />
+          {tickets.length > 0 && <TicketButtons tickets={tickets} />}
+        </div>
+      )}
       <p className="muted small">
         {!changeable ? `Faltan menos de ${noticeText(notice)}: para cambiarla o cancelarla, llama a la peluquería.`
           : cashPayment(a) ? 'Ya está cobrada en el local. Puedes cambiarla de hora en Mis citas; para cancelarla, llama a la peluquería.'

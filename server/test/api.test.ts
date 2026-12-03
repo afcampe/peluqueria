@@ -1360,4 +1360,111 @@ describe('aviso de cookies', () => {
   });
 });
 
+describe('añadir la cita al calendario', () => {
+  const utcStamp = (iso: string) => DateTime.fromISO(iso).toUTC().toFormat("yyyyMMdd'T'HHmmss'Z'");
+  const unfold = (ics: string) => ics.replace(/\r\n[ \t]/g, '');
+
+  it('el cliente recibe el .ics firmado de su cita y el administrador no', async () => {
+    const start = await slotIn(75);
+    const created = await call('POST', '/api/appointments', { serviceId, startAt: start, paymentMethod: 'cash' }, clientToken);
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+    const url = created.body.calendarUrl as string;
+    expect(url).toMatch(new RegExp(`^/api/public/citas/${id}/calendario\\.ics\\?sig=.+`));
+
+    // En la lista del cliente también viene; en las respuestas del administrador, no.
+    const mine = (await call('GET', '/api/appointments', undefined, clientToken)).body.find((a: { id: string }) => a.id === id);
+    expect(mine.calendarUrl).toMatch(/^\/api\/public\/citas\//);
+    const asAdmin = await call('GET', `/api/admin/appointments/${id}`, undefined, adminToken);
+    expect(asAdmin.body.calendarUrl).toBeUndefined();
+    expect((await call('GET', '/api/admin/appointments', undefined, adminToken)).body.every((a: { calendarUrl?: string }) => a.calendarUrl === undefined)).toBe(true);
+
+    // Descarga del archivo de calendario.
+    const res = await fetch(base + url);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
+    expect(res.headers.get('content-disposition')).toMatch(/attachment; filename="cita-\d{4}-\d{2}-\d{2}-\d{4}\.ics"/);
+    const ics = await res.text();
+    const plain = unfold(ics);
+
+    // Estructura y contenido
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    for (const line of ['PRODID:-//Peluqueria Armando//App de citas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'END:VEVENT', 'STATUS:CONFIRMED', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H'])
+      expect(plain.split('\r\n')).toContain(line);
+    // Sube con cada cambio de la cita, para que el calendario actualice el evento en vez de duplicarlo.
+    expect(plain).toMatch(/\r\nSEQUENCE:\d+\r\n/);
+    expect(plain).toContain(`UID:cita-${id}@`);
+    expect(plain).toContain('SUMMARY:Corte en Peluquería Armando');
+    expect(plain).toContain('LOCATION:Calle Matilde Conesa 10\\, 24400\\, Ponferrada');
+    expect(plain).toContain('DESCRIPTION:Servicio: Corte\\nDuración: 30 minutos\\nPrecio: 15\\,00 €');
+    expect(plain).toContain('Puedes cambiarla o cancelarla en «Mis citas»: https://citas.test/mis-citas');
+
+    // Hora de la cita en UTC y con la duración del hueco
+    const a = await prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(plain).toContain(`DTSTART:${utcStamp(start)}`);
+    expect(plain).toContain(`DTEND:${utcStamp(a.endAt.toISOString())}`);
+    expect(plain).toMatch(/DTSTAMP:\d{8}T\d{6}Z/);
+
+    // Estándar: todos los saltos son CRLF y ninguna línea pasa de 75 octetos
+    expect(ics.replace(/\r\n/g, '').includes('\n')).toBe(false);
+    for (const line of ics.split('\r\n')) expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
+
+    // El email de la peluquería, si está configurado, va como ORGANIZER.
+    await saveSettings({ shopEmail: 'hola@peluqueriaarmando.es' });
+    const conEmail = unfold(await (await fetch(base + url)).text());
+    expect(conEmail).toContain('ORGANIZER;CN=Peluquería Armando:mailto:hola@peluqueriaarmando.es');
+    await saveSettings({ shopEmail: '' });
+
+    // Firma inventada, de otra cita o usada como sesión: no vale.
+    expect((await fetch(`${base}/api/public/citas/${id}/calendario.ics?sig=falso`)).status).toBe(403);
+    expect((await fetch(`${base}/api/public/citas/${id}/calendario.ics`)).status).toBe(403);
+    const otra = await call('POST', '/api/appointments', { serviceId, startAt: await slotIn(75, 1), paymentMethod: 'cash' }, clientToken);
+    const sig = new URL(base + url).searchParams.get('sig')!;
+    expect((await fetch(`${base}/api/public/citas/${otra.body.id}/calendario.ics?sig=${encodeURIComponent(sig)}`)).status).toBe(403);
+    expect((await call('GET', '/api/auth/me', undefined, sig)).status).toBe(401);
+
+    // Una cita cancelada no se añade al calendario.
+    const cancel = await call('POST', `/api/appointments/${id}/cancel`, {}, clientToken);
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.appointment.calendarUrl).toBeNull();
+    const after = (await call('GET', '/api/appointments', undefined, clientToken)).body.find((x: { id: string }) => x.id === id);
+    expect(after.calendarUrl).toBeNull();
+  });
+
+  it('el email de confirmación lleva el .ics adjunto', async () => {
+    const { simulados } = await import('../src/notifications/email.js');
+    simulados.length = 0;
+    const start = await slotIn(78);
+    const r = await call('POST', '/api/appointments', { serviceId, startAt: start, paymentMethod: 'cash' }, clientToken);
+    expect(r.status).toBe(201);
+    // El email sale por su cuenta para no retrasar la reserva: se espera un poco.
+    let mail;
+    for (let i = 0; i < 40 && !mail; i++) {
+      mail = simulados.find((m) => m.subject === 'Cita reservada' && m.attachments.length);
+      if (!mail) await new Promise((res) => setTimeout(res, 50));
+    }
+    expect(mail, 'no llegó el email de confirmación con adjunto').toBeTruthy();
+    expect(mail!.attachments[0]).toContain('BEGIN:VCALENDAR');
+    expect(mail!.attachments[0]).toContain(`UID:cita-${r.body.id}@`);
+  });
+
+  it('las citas terminadas y las que no se presentó no se añaden al calendario', async () => {
+    const client = await prisma.user.findUniqueOrThrow({ where: { email: 'c@c.es' } });
+    const past = new Date(Date.now() - 3 * 3_600_000);
+    const mk = (status: string, startAt: Date) =>
+      prisma.appointment.create({ data: { clientId: client.id, serviceId, startAt, endAt: new Date(startAt.getTime() + 1_800_000), priceCents: 1500, paymentMethod: 'cash', status } });
+    const done = await mk('CONFIRMED', past);
+    // «No se presentó» con hora futura (dato forzado) para probar el estado, no el paso del tiempo.
+    const noShow = await mk('NO_SHOW', new Date(Date.now() + 100 * 86_400_000));
+    // Pendiente de pago: esa hora todavía puede liberarse sola, así que no se ofrece el calendario.
+    const pending = await mk('PENDING_PAYMENT', new Date(Date.now() + 101 * 86_400_000));
+
+    const list = (await call('GET', '/api/appointments', undefined, clientToken)).body as { id: string; calendarUrl: string | null }[];
+    expect(list.find((x) => x.id === done.id)!.calendarUrl).toBeNull();
+    expect(list.find((x) => x.id === noShow.id)!.calendarUrl).toBeNull();
+    expect(list.find((x) => x.id === pending.id)!.calendarUrl).toBeNull();
+  });
+});
+
 vi.setConfig({ testTimeout: 20_000 });

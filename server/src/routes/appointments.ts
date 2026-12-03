@@ -7,6 +7,7 @@ import {
   cancelAppointment, cancelSeries, completeOnlinePayment, completeSeriesPayment, createAppointment, createSeries,
   previewSeries, rescheduleAppointment, startOnlinePayment, startSeriesPayment, withRelations,
 } from '../services/appointments.js';
+import { withCalendarUrl } from '../services/calendar.js';
 import { actor, h } from './util.js';
 
 export const appointmentsRouter = Router();
@@ -17,12 +18,14 @@ const clientOnly = (req: Request, _res: Response, next: NextFunction) =>
   req.user?.role === 'ADMIN' ? next(forbidden('Los administradores no reservan citas propias. Usa la Agenda para reservar a un cliente.')) : next();
 
 appointmentsRouter.get('/', h(async (req, res) => {
-  res.json(await prisma.appointment.findMany({
+  const appointments = await prisma.appointment.findMany({
     where: { clientId: req.user!.id, NOT: { status: 'CANCELLED', cancelledBy: 'SYSTEM' } },
     include: withRelations,
     orderBy: { startAt: 'desc' },
     take: 2000, // el historial se filtra por año y mes en la web
-  }));
+  });
+  // Solo el cliente recibe el enlace del calendario (.ics) de sus citas.
+  res.json(appointments.map(withCalendarUrl));
 }));
 
 const createSchema = z.object({
@@ -35,17 +38,18 @@ const createSchema = z.object({
 appointmentsRouter.post('/', clientOnly, h(async (req, res) => {
   const data = createSchema.parse(req.body);
   // Un cliente siempre reserva para sí mismo.
-  res.status(201).json(await createAppointment({ ...actor(req), role: 'CLIENT' }, data));
+  res.status(201).json(withCalendarUrl(await createAppointment({ ...actor(req), role: 'CLIENT' }, data)));
 }));
 
 appointmentsRouter.patch('/:id', h(async (req, res) => {
   const data = z.object({ startAt: z.string(), serviceId: z.string().optional(), notes: z.string().max(500).optional() }).parse(req.body);
-  res.json(await rescheduleAppointment({ ...actor(req), role: 'CLIENT' }, req.params.id, data));
+  res.json(withCalendarUrl(await rescheduleAppointment({ ...actor(req), role: 'CLIENT' }, req.params.id, data)));
 }));
 
 appointmentsRouter.post('/:id/cancel', h(async (req, res) => {
   const { reason } = z.object({ reason: z.string().max(300).optional() }).parse(req.body ?? {});
-  res.json(await cancelAppointment({ ...actor(req), role: 'CLIENT' }, req.params.id, { reason }));
+  const r = await cancelAppointment({ ...actor(req), role: 'CLIENT' }, req.params.id, { reason });
+  res.json({ ...r, appointment: withCalendarUrl(r.appointment) });
 }));
 
 // --- Citas periódicas (varias de una vez) ---
@@ -69,7 +73,8 @@ export const seriesCreateSchema = z.object({
 });
 
 appointmentsRouter.post('/series', clientOnly, h(async (req, res) => {
-  res.status(201).json(await createSeries({ ...actor(req), role: 'CLIENT' }, seriesCreateSchema.parse(req.body)));
+  const r = await createSeries({ ...actor(req), role: 'CLIENT' }, seriesCreateSchema.parse(req.body));
+  res.status(201).json({ ...r, appointments: r.appointments.map(withCalendarUrl) });
 }));
 
 appointmentsRouter.post('/series/:id/cancel', h(async (req, res) => {
@@ -83,7 +88,8 @@ appointmentsRouter.post('/series/:id/pay/start', h(async (req, res) => {
 
 appointmentsRouter.post('/series/:id/pay/complete', h(async (req, res) => {
   const { orderId } = z.object({ orderId: z.string() }).parse(req.body);
-  res.json(await completeSeriesPayment({ ...actor(req), role: 'CLIENT' }, req.params.id, orderId));
+  const r = await completeSeriesPayment({ ...actor(req), role: 'CLIENT' }, req.params.id, orderId);
+  res.json({ ...r, appointments: r.appointments.map(withCalendarUrl) });
 }));
 
 // --- Pago online (PayPal y futuros proveedores) ---
@@ -93,5 +99,6 @@ appointmentsRouter.post('/:id/pay/start', h(async (req, res) => {
 
 appointmentsRouter.post('/:id/pay/complete', h(async (req, res) => {
   const { orderId } = z.object({ orderId: z.string() }).parse(req.body);
-  res.json(await completeOnlinePayment({ ...actor(req), role: 'CLIENT' }, req.params.id, orderId));
+  const a = await completeOnlinePayment({ ...actor(req), role: 'CLIENT' }, req.params.id, orderId);
+  res.json(a ? withCalendarUrl(a) : a);
 }));

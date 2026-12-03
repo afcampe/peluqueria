@@ -28,6 +28,8 @@ export interface Appointment {
   client: { id: string; name: string; email: string | null; phone: string | null };
   service: Service; payments: Payment[];
   series: { id: string; intervalDays: number } | null;
+  /** Ruta firmada del .ics para añadirla al calendario (solo el cliente); null si no procede. */
+  calendarUrl: string | null;
 }
 /** Cliente que ocupa una hora (solo lo recibe el administrador). */
 export interface Owner { appointmentId: string; clientId: string; clientName: string }
