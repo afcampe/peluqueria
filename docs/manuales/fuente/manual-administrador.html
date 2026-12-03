@@ -53,6 +53,8 @@
       <ol><li>Citas</li><li>Periódicas</li><li>Lista de espera</li><li>Horario</li><li>Recordatorios</li><li>Formas de pago</li><li>Datos</li><li>Tickets</li><li>Servicios</li><li>Integraciones</li></ol></li>
     <li><a href="#cookies">Cookies y consentimiento</a>
       <ol><li>El aviso</li><li>El panel de configuración</li><li>La política de cookies</li><li>Registro de consentimientos</li><li>Cambiar el aviso</li></ol></li>
+    <li><a href="#copias">Copias de seguridad</a>
+      <ol><li>De un vistazo</li><li>Configuración</li><li>Restaurar</li></ol></li>
     <li><a href="#chuleta">Resumen de reglas y preguntas frecuentes</a></li>
   </ol>
 </section>
@@ -86,6 +88,7 @@
       <tr><td>Avisos email</td><td>Enviar emails a todos los clientes, a los que tienen cita un día o a clientes elegidos.</td></tr>
       <tr><td>WhatsApp</td><td>Preparar mensajes de WhatsApp a los clientes con el texto ya escrito.</td></tr>
       <tr><td>Cookies</td><td>Registro de lo que cada visitante eligió en el aviso de cookies: la prueba del consentimiento.</td></tr>
+      <tr><td>Copias</td><td>Copias de seguridad: estado, copia ahora, copias guardadas, configuración y restaurar.</td></tr>
       <tr><td>Configuración</td><td>Duración de las citas, horario, recordatorios automáticos, formas de pago, datos de la peluquería, tickets, servicios y precios.</td></tr>
     </tbody>
   </table>
@@ -801,8 +804,45 @@
 </section>
 
 <!-- ============================================================ 14 -->
+<section class="chapter" id="copias">
+  <h2><span class="n">14</span>Copias de seguridad</h2>
+  <p class="intro">Toda la información de la peluquería (citas, clientes con sus fotos, tickets, pagos y la configuración) se puede guardar en una copia y volver a poner si pasa algo. La pestaña <span class="ui">Copias</span> lo hace sola todos los días y además te deja hacer una cuando quieras.</p>
+
+  <h3>De un vistazo</h3>
+  <p>Arriba se ve el <strong>estado</strong>, con un color: verde si la última copia correcta es reciente, rojo si se ha quedado atrasada o falló, y gris si todavía no hay ninguna. Debajo dice dónde se guardan las copias, a qué hora y si van cifradas.</p>
+  <figure><img src="capturas/a-copias-panel.jpg" alt=""><figcaption><b>Figura 14.1</b> · La pestaña Copias</figcaption></figure>
+  <ul>
+    <li><span class="btn-ref dark">Copiar ahora</span> hace una copia y la sube al almacenamiento. Necesita que lo hayas configurado antes.</li>
+    <li><span class="btn-ref">Descargar una copia</span> te baja el archivo al ordenador, sin pasar por el almacenamiento. Guárdalo en un sitio seguro: lleva todos los datos.</li>
+    <li><strong>Copias guardadas</strong> enseña las que hay en el almacenamiento, agrupadas por día; pulsando una te la descargas. <span class="btn-ref">Aplicar retención</span> borra las que ya no hay que conservar.</li>
+    <li><strong>Historial</strong>: cada copia o restauración, cuándo fue, si salió bien, cuánto ocupa y cuántos registros tiene.</li>
+  </ul>
+
+  <h3>Configuración</h3>
+  <p>El botón <span class="btn-ref">Configuración</span> abre todo lo que se puede ajustar.</p>
+  <figure class="sm"><img src="capturas/a-copias-config.jpg" alt=""><figcaption><b>Figura 14.2</b> · Dónde y cuándo se guardan las copias</figcaption></figure>
+  <table>
+    <thead><tr><th>Apartado</th><th>Qué es</th></tr></thead>
+    <tbody>
+      <tr><td>Dónde se guardan</td><td>El almacenamiento en la nube donde van las copias: iDrive e2, Impossible Cloud o cualquier otro compatible con S3. Hay que poner la dirección (endpoint), la región, el bucket, la carpeta y las dos claves que te dé el proveedor. <span class="btn-ref">Probar conexión</span> comprueba que se puede escribir y borrar ahí antes de guardar.</td></tr>
+      <tr><td>Cuándo</td><td>Si quieres copia todos los días y a qué hora (de madrugada es lo habitual).</td></tr>
+      <tr><td>Cuántas se guardan</td><td>Cuántas copias diarias, semanales y mensuales se conservan. Las demás se borran solas; la más reciente nunca.</td></tr>
+      <tr><td>Cifrado</td><td>Si las copias van cifradas. <span class="btn-ref">Generar clave</span> crea una: <strong>cópiala y guárdala fuera de la aplicación</strong>, porque se enseña una sola vez y sin ella las copias cifradas no se pueden abrir.</td></tr>
+      <tr><td>Avisos</td><td>Correos a los que escribir si una copia falla.</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><p>Si algún dato viene de una variable de configuración del servidor, el formulario lo indica debajo del campo. Lo que escribas aquí manda sobre eso.</p></div>
+
+  <h3>Restaurar</h3>
+  <p>Al final de la pantalla, <strong>Restaurar</strong> vuelve a poner los datos de una copia: puedes <span class="btn-ref">Subir un archivo</span> que tengas guardado o elegir una de las copias del almacenamiento.</p>
+  <p>Antes de tocar nada se comprueba el archivo entero y se te enseña qué trae: la fecha de la copia y cuántos registros tiene cada tabla. Para seguir hay que escribir el nombre de la peluquería.</p>
+  <div class="warn"><p><strong>Restaurar borra todo lo que hay ahora</strong> y lo sustituye por lo de la copia. Si lo que quieres es recuperar solo una cita, no restaures: búscala en la copia o pídelo a quien mantiene la app. Si algo falla a mitad, la base se queda como estaba.</p></div>
+  <p>La configuración de las copias (el almacenamiento, la clave y el historial) <strong>no</strong> se restaura: se queda la de esta instalación, para no perder el acceso al almacenamiento al restaurar una copia antigua.</p>
+</section>
+
+<!-- ============================================================ 15 -->
 <section class="chapter" id="chuleta">
-  <h2><span class="n">14</span>Resumen de reglas y preguntas frecuentes</h2>
+  <h2><span class="n">15</span>Resumen de reglas y preguntas frecuentes</h2>
   <h3>Reglas de un vistazo</h3>
   <table>
     <thead><tr><th>Tema</th><th>Regla</th></tr></thead>

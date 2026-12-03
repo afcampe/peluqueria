@@ -48,7 +48,11 @@ export async function browser({ width = 1280, height = 860, scale = 1.5, mobile 
     send, ev,
     async go(path, { token = '', theme = 'light', view = 'list' } = {}) {
       await send('Page.navigate', { url: 'http://localhost:4557/robots.txt' }); await sleep(300);
-      await ev(`localStorage.setItem('pa_token',${JSON.stringify(token)});localStorage.setItem('pa_theme','${theme}');localStorage.setItem('pa_agenda_view','${view}');return 1`);
+      // Se da por elegida la opción de cookies (solo las necesarias) para que el aviso no tape las capturas.
+      await ev(`localStorage.setItem('pa_token',${JSON.stringify(token)});localStorage.setItem('pa_theme','${theme}');localStorage.setItem('pa_agenda_view','${view}');
+        const r = await fetch('/api/public/privacidad').then((x) => x.json()).catch(() => null);
+        if (r) localStorage.setItem('pa_consent', JSON.stringify({ id: '00000000-0000-4000-8000-000000000000', version: r.version, choices: { necessary: true, preferences: false, analytics: false }, savedAt: new Date().toISOString() }));
+        return 1`);
       await send('Page.navigate', { url: 'http://localhost:4557' + path }); await sleep(2000);
     },
     /** Pulsa el primer elemento que coincide con el selector (y, si se da, contiene el texto). */

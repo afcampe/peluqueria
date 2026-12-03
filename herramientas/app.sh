@@ -9,8 +9,11 @@ cd "$(dirname "$0")/.."
 D="$PWD/.ejemplo"
 # En Windows (Git Bash): npm lanza los scripts con cmd, que no entiende «VAR=1 npm …», y MSYS
 # convertiría VITE_BASE=/ en una ruta de Windows (los assets saldrían con una ruta rara).
+W="$D" # rutas tal cual para Node y Prisma (en Windows, en formato C:\…)
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
-  export npm_config_script_shell="$(cygpath -w "$(command -v bash)")" MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL='*' ;;
+  export npm_config_script_shell="$(cygpath -w "$(command -v bash)")" MSYS_NO_PATHCONV=1 MSYS2_ENV_CONV_EXCL='*'
+  # Sin esto, «/c/Users/…» se toma como ruta relativa y los datos acaban en C:\c\Users\…
+  W="$(cygpath -w "$D")" ;;
 esac
 parar() { # lsof en mac/linux; en Windows (Git Bash) no existe: netstat + taskkill
   if command -v lsof >/dev/null 2>&1; then
@@ -29,7 +32,7 @@ case "$1" in
 esac
 mkdir -p "$D/tickets" "$D/importar"
 npm run build 2>&1 | grep -iE 'error|✓ built' || true
-export DATABASE_URL="file:$D/ejemplo.db" TICKETS_DIR="$D/tickets" IMPORT_DIR="$D/importar" PORT=4557 JWT_SECRET=ejemplo \
+export DATABASE_URL="file:$W/ejemplo.db" TICKETS_DIR="$W/tickets" IMPORT_DIR="$W/importar" PORT=4557 JWT_SECRET=ejemplo \
   ADMIN_EMAIL=admin@peluqueriaarmando.es ADMIN_PASSWORD=admin1234 PUBLIC_URL=http://localhost:4557 DEMO_DATA=true \
   SMTP_HOST= WHATSAPP_TOKEN= WHATSAPP_PHONE_NUMBER_ID= ANTHROPIC_API_KEY= SITE_PASSWORD= PAYPAL_CLIENT_ID=demo PAYPAL_CLIENT_SECRET=demo
 cd server

@@ -413,3 +413,17 @@ export async function restoreFile(file: string, { origin = 'subida', objectKey =
     throw err;
   }
 }
+
+/** Copia a un archivo local (para los comandos de terminal). */
+export async function runFileBackup(file: string, { encrypt = encryptionEnabled(), trigger = 'cli' as Trigger, key = currentBackupConfig().encryptionKey } = {}) {
+  const run = await startRun({ trigger, destination: 'archivo', objectKey: path.basename(file), encrypted: encrypt });
+  try {
+    const { summary, size } = await exportToSink(fs.createWriteStream(file), { encrypt, key });
+    await finishRun(run.id, { status: 'ok', size, summary });
+    return { file, size, summary };
+  } catch (err) {
+    await finishRun(run.id, { status: 'error', error: (err as Error).message });
+    try { fs.unlinkSync(file); } catch { /* no llegó a crearse */ }
+    throw err;
+  }
+}

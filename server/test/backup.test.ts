@@ -115,6 +115,21 @@ describe('copia completa', () => {
     await expect(leer(buf, generateBackupKey())).rejects.toThrow(/clave de cifrado no es la/i);
   });
 
+  it('se guarda en un archivo local (lo que usa el comando de terminal)', async () => {
+    const { runFileBackup, listRuns } = await import('../src/services/backup/index.js');
+    const { mkdtempSync, statSync } = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'copia-cli-')), 'copia.peluqueria-backup');
+    const r = await runFileBackup(file, { encrypt: false });
+    expect(statSync(file).size).toBe(r.size);
+    expect(r.summary.total).toBeGreaterThan(0);
+    const ultima = (await listRuns(1))[0];
+    expect(ultima.destination).toBe('archivo');
+    expect(ultima.trigger).toBe('cli');
+    expect(ultima.status).toBe('ok');
+  });
+
   it('el nombre del archivo lleva la fecha y se puede volver a leer', () => {
     const d = new Date('2026-12-03T04:00:00.000Z');
     expect(backupFileName(d)).toBe('peluqueria-20261203T040000Z.peluqueria-backup');
