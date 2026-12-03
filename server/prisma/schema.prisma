@@ -273,6 +273,51 @@ model CookieConsent {
   @@index([createdAt])
 }
 
+// Configuración de las copias de seguridad: una sola fila (id = 1). Lo que no esté aquí se toma de las
+// variables BACKUP_*. La clave secreta del almacenamiento y la de cifrado se guardan cifradas con JWT_SECRET.
+model BackupSettings {
+  id               Int       @id @default(1)
+  provider         String? // idrive | impossible | otro
+  endpoint         String?
+  region           String?
+  bucket           String?
+  prefix           String?
+  accessKey        String?
+  secretKeyEnc     String?
+  forcePathStyle   Boolean?
+  enabled          Boolean?
+  runAt            String? // HH:MM, hora de la peluquería
+  keepDaily        Int?
+  keepWeekly       Int?
+  keepMonthly      Int?
+  alertEmail       String?
+  encrypt          Boolean?
+  encryptionKeyEnc String?
+  keyCreatedAt     DateTime?
+  updatedAt        DateTime  @updatedAt
+  updatedBy        String?
+}
+
+// Historial de copias y restauraciones.
+model BackupRun {
+  id          String    @id @default(cuid())
+  kind        String    @default("copia") // copia | restauracion
+  trigger     String // programada | manual | cli
+  destination String // s3 | descarga | archivo | subida
+  objectKey   String?
+  encrypted   Boolean   @default(false)
+  status      String    @default("running") // running | ok | error
+  sizeBytes   Int?
+  rows        String? // JSON { tabla: nº de registros }
+  totalRows   Int?
+  error       String?
+  userId      String?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([startedAt])
+}
+
 // Texto del aviso archivado con su huella, para acreditar qué se informó en cada versión.
 model CookiePolicyVersion {
   version   String   @id

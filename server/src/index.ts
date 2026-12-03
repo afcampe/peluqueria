@@ -7,6 +7,7 @@ import { fillMissingVat, issueMissingRectifications } from './services/tickets.j
 import { runWaitlist } from './services/waitlist.js';
 import { runReminders } from './services/reminders.js';
 import { archivePolicyVersion, purgeOldConsents } from './services/cookieConsent.js';
+import { initBackups, runScheduledBackup } from './services/backup/index.js';
 
 const server = createApp().listen(config.port, () => {
   console.log(`API de Peluquería Armando en http://localhost:${config.port}`);
@@ -14,6 +15,9 @@ const server = createApp().listen(config.port, () => {
 
 // Retoma la lectura de fotos de la agenda que quedara pendiente.
 resumeImportQueue().catch((e) => console.error('[importación]', e));
+
+// Configuración de las copias de seguridad (la guardada manda sobre las variables BACKUP_*).
+initBackups().catch((e) => console.error('[copias]', e));
 
 // Archiva el texto del aviso de cookies vigente y tira los registros ya prescritos.
 archivePolicyVersion()
@@ -31,6 +35,8 @@ const timer = setInterval(() => {
   runWaitlist().catch((e) => console.error('[lista de espera]', e));
   rectify();
   expirePendingPayments().catch((e) => console.error('[expirar pagos]', e));
+  // Copia de seguridad diaria, a la hora configurada.
+  runScheduledBackup().catch((e) => console.error('[copias]', e));
 }, 60_000);
 
 // Al publicar una versión nueva, el servidor recibe SIGTERM: termina las
